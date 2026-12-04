@@ -53,8 +53,7 @@ docker compose build api
 docker compose run --rm --no-deps -v "%cd%\.env:/tmp/lds.env" api python -m lds_api.cli gen-keys --write /tmp/lds.env
 ```
 
-Les commandes des étapes suivantes sont les mêmes dans cmd et dans PowerShell, sauf
-`.\fichier` qui s'écrit pareil dans les deux.
+Les commandes des étapes suivantes s'utilisent telles quelles dans cmd comme dans PowerShell.
 
 Mac et Linux :
 
