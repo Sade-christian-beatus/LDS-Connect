@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { Podium } from "@/components/Podium";
 import { ScorersTable } from "@/components/ScorersTable";
 import { SeasonName } from "@/components/SeasonFacts";
 import { TrophyRace } from "@/components/TrophyRace";
@@ -32,6 +33,7 @@ async function Stats() {
   const by = Object.fromEntries(race.trophies.map((t) => [t.code, t]));
   return (
     <>
+      <Podium rows={stats.scorers} unit="buts" title="Podium des buteurs" />
       <section aria-labelledby="course" className="space-y-3">
         <h2 id="course" className="text-xl font-black tracking-tight text-heading">
           La course aux trophées
