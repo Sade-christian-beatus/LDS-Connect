@@ -74,7 +74,13 @@ export function VoteWidget({ ballot }: { ballot: BallotOut }) {
                     on ? "border-lds-green bg-qualify shadow-md" : "border-line bg-surface hover:border-lds-green/50"
                   }`}
                 >
-                  <input type={multi ? "checkbox" : "radio"} name="choice" checked={on} onChange={() => toggle(o.id)} className="sr-only" />
+                  <input
+                    type={multi ? "checkbox" : "radio"}
+                    name="choice"
+                    checked={on}
+                    onChange={() => toggle(o.id)}
+                    className="absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none rounded-2xl opacity-0"
+                  />
                   <span
                     aria-hidden
                     className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-black ${
