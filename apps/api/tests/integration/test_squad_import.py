@@ -59,7 +59,7 @@ def test_essai_a_blanc_ne_modifie_rien(db, seeded):
     assert len(_active_players(db, sks)) == before
 
 
-def test_import_remplace_les_fictifs_et_chiffre_la_cnib(db, seeded):
+def test_import_remplace_les_fictifs_sans_jamais_importer_la_cnib(db, seeded):
     data = _csv(
         _row(SKS, "selection", 1, "GK", "TESTÉ", "A Paul", "10/05/2004", "Ziniaré", "Z99000001"),
         _row(SKS, "selection", 2, "MF", "N'DIAYE", "Ali", "", "Ziniaré", "Z99000002", "Né en 2003"),
@@ -79,17 +79,20 @@ def test_import_remplace_les_fictifs_et_chiffre_la_cnib(db, seeded):
     person = db.get(Person, sks[0].person_id)
     identity = (person.last_name, person.display_name, person.birth_place)
     assert identity == ("Testé", "A. Testé", "Ziniaré")
-    assert person.cnib_number == "Z99000001" and person.cnib_index  # chiffrée en base, indexée
+    # La CNIB du fichier est ignorée : elle se saisit à l'écran, au moment de la licence
+    assert person.cnib_number is None and person.cnib_index is None
 
     # L'USK ne reçoit personne : son effectif de démonstration reste intact
     assert len(_active_players(db, _team(db, USK))) == 30
 
 
-def test_cnib_en_double_signalee(db, seeded):
+def test_relancer_l_import_ne_cree_pas_de_doublon(db, seeded):
     data = _csv(
         _row(NANDO, "selection", 1, "GK", "UN", "Abel", "01/01/2000", "Koudougou", "Z99000010"),
         _row(NANDO, "selection", 2, "GK", "DEUX", "Basile", "01/01/2001", "Koudougou", "Z99000010"),
     )
-    lines, _ = squad_import.import_players(db, None, data, replace_fictitious=True)
-    assert [x.status for x in lines] == ["importé", "erreur"]
-    assert "CNIB" in lines[1].reason
+    first, _ = squad_import.import_players(db, None, data, replace_fictitious=True)
+    assert [x.status for x in first] == ["importé", "importé"]  # même CNIB : sans effet
+    again, _ = squad_import.import_players(db, None, data, replace_fictitious=True)
+    assert [x.reason for x in again] == ["déjà dans l'effectif"] * 2
+    assert len(_active_players(db, _team(db, NANDO))) == 2

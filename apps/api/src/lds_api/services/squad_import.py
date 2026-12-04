@@ -1,15 +1,21 @@
 """Import des effectifs réels depuis un fichier CSV (listes de sélection des régions).
 
-Le fichier reste hors du dépôt : il contient des numéros de CNIB et des données de mineurs.
+Le fichier reste hors du dépôt : il contient des données personnelles, dont celles de mineurs.
 Chaque joueur passe par `registry.create_player`, comme une saisie à l'écran : âge minimum,
-effectif maximum, CNIB unique (chiffrée en base) et journal d'audit s'appliquent.
+effectif maximum et journal d'audit s'appliquent.
 
-Colonnes attendues (séparateur « ; », UTF-8) :
-equipe;liste;ordre;poste_communique;poste;nom;prenoms;date_naissance;commune;cnib;cnib_delivree;remarque
+**Les numéros de CNIB ne sont jamais importés**, même si le fichier en contient : ils se
+saisissent un par un à l'écran, par le club ou la Ligue, au moment de la licence.
+
+Colonnes lues (séparateur « ; », UTF-8) ; les autres colonnes sont ignorées :
+equipe;liste;poste;nom;prenoms;date_naissance;commune
 
 - `liste` : « selection » (importé) ou « attente » (liste d'attente : signalé, pas importé) ;
 - `poste` : GK, DF, MF ou FW ;
 - `date_naissance` : JJ/MM/AAAA ; une ligne sans date complète est signalée, pas importée.
+
+Sans CNIB, un joueur déjà présent est reconnu à son équipe, ses nom, prénoms et date de
+naissance : relancer l'import ne crée pas de doublon.
 """
 
 import csv
@@ -51,6 +57,24 @@ def _birth(raw: str) -> date | None:
         return datetime.strptime(raw.strip(), "%d/%m/%Y").date()
     except ValueError:
         return None
+
+
+def _already_in_squad(db: Session, team: Team, body: s.PlayerCreate) -> bool:
+    season = seasons.current_season(db)
+    return bool(
+        db.scalar(
+            select(SquadMembership.id)
+            .join(Person, Person.id == SquadMembership.person_id)
+            .where(
+                SquadMembership.team_id == team.id,
+                SquadMembership.season_id == season.id,
+                SquadMembership.status == MembershipStatus.ACTIVE,
+                Person.last_name == body.last_name,
+                Person.first_name == body.first_name,
+                Person.birth_date == body.birth_date,
+            )
+        )
+    )
 
 
 def is_fictitious(person: Person) -> bool:
@@ -133,10 +157,12 @@ def import_players(
             last_name=_last_name(r["nom"]),
             birth_date=born,
             birth_place=(r.get("commune") or "").strip() or None,
-            cnib_number=(r.get("cnib") or "").strip() or None,
             position=position,
             residence_region_id=team.region_id,
         )
+        if _already_in_squad(db, team, body):
+            lines.append(Line(label, name, "ignoré", "déjà dans l'effectif"))
+            continue
         if dry_run:
             lines.append(Line(label, name, "à importer"))
             continue

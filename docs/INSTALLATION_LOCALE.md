@@ -110,7 +110,9 @@ l'image.
 **Vrais joueurs** (fichier CSV des listes de sélection régionales) : faire d'abord un essai à
 blanc, qui n'écrit rien, puis l'import. Les joueurs fictifs des équipes concernées sont retirés de
 l'effectif ; les lignes incomplètes (date de naissance absente) et les listes d'attente sont
-signalées et ne sont pas importées.
+signalées et ne sont pas importées. **Les numéros de CNIB ne sont jamais importés**, même si le
+fichier en contient : ils se saisissent à l'écran, joueur par joueur, au moment de la licence.
+Relancer l'import ne crée pas de doublon.
 
 ```powershell
 docker compose cp .\joueurs-selections-regionales.csv api:/tmp/joueurs.csv
@@ -121,9 +123,9 @@ docker compose exec api python -m lds_api.cli import-players --csv /tmp/joueurs.
 Mac et Linux : `make import-logos ZIP=blasons.zip` puis `make import-players CSV=joueurs.csv`
 (ajouter `DRY=1` pour l'essai à blanc).
 
-Le fichier des joueurs contient des numéros de CNIB et des données de mineurs : ne pas
+Le fichier des joueurs contient des données personnelles, dont celles de mineurs : ne pas
 l'envoyer par messagerie, ne pas le mettre dans le dépôt, le supprimer de l'ordinateur quand il
-n'est plus utile. Dans la plateforme, les CNIB sont chiffrées.
+n'est plus utile.
 
 ## 7. Arrêter, relancer, repartir de zéro
 
