@@ -220,3 +220,65 @@ def refresh_knockout(db: Session, season: Season) -> None:
         if m and m.status == MatchStatus.SCHEDULED:
             m.home_team_id, m.away_team_id = home, away
     db.flush()
+
+
+def public_details(db: Session, m: Match) -> fs.MatchDetail:
+    """Détail public : rien avant la soumission de la feuille par le délégué."""
+    from lds_api.models.enums import SheetStatus
+
+    sheet = db.scalar(select(MatchSheet).where(MatchSheet.match_id == m.id))
+    published = bool(sheet and sheet.status != SheetStatus.DRAFT)
+    if not published:
+        return fs.MatchDetail(
+            match=to_out(m),
+            lineups_published=False,
+            home=None,
+            away=None,
+            events=[],
+            referee=None,
+            attendance=None,
+        )
+
+    def side(team_id) -> fs.PublicTeamSheet:
+        rows = sorted(
+            (e for e in sheet.lineup if e.team_id == team_id),
+            key=lambda e: (not e.is_goalkeeper, e.shirt_number or 99),
+        )
+
+        def player(e) -> fs.PublicLineupPlayer:
+            pos = e.person.player.position.value if e.person.player else None
+            return fs.PublicLineupPlayer(
+                person_id=e.person_id,
+                display_name=e.person.display_name,
+                shirt_number=e.shirt_number,
+                position=pos,
+                is_captain=e.is_captain,
+                is_goalkeeper=e.is_goalkeeper,
+            )
+
+        return fs.PublicTeamSheet(
+            team_id=team_id,
+            starters=[player(e) for e in rows if e.role.value == "starter"],
+            substitutes=[player(e) for e in rows if e.role.value != "starter"],
+        )
+
+    events = [
+        fs.PublicEvent(
+            team_id=e.team_id,
+            type=e.type.value,
+            minute=e.minute,
+            added_time=e.added_time,
+            player=e.person.display_name,
+            related=e.related_person.display_name if e.related_person else None,
+        )
+        for e in sheet.events
+    ]
+    return fs.MatchDetail(
+        match=to_out(m),
+        lineups_published=True,
+        home=side(m.home_team_id) if m.home_team_id else None,
+        away=side(m.away_team_id) if m.away_team_id else None,
+        events=events,
+        referee=sheet.referee_name,
+        attendance=sheet.attendance,
+    )

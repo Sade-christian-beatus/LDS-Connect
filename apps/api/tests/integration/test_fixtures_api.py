@@ -144,3 +144,10 @@ def test_standings_cache_not_poisoned_by_concurrent_read(db, seeded):
     fresh = standings.pool_standings(db, p, season)
     assert fresh.matches_played == 1
     assert fresh.rows[0].points == 3
+
+
+def test_detail_public_d_un_match_compositions_apres_soumission(client, as_delegate, match_id):
+    r = client.get(f"/api/v1/matches/{match_id}/details")
+    assert r.status_code == 200
+    assert r.json()["lineups_published"] is False  # feuille en brouillon : rien de publié
+    assert r.json()["home"] is None and r.json()["events"] == []

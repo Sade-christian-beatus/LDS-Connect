@@ -100,3 +100,40 @@ class VenueIn(BaseModel):
     capacity: int | None = Field(default=None, ge=0)
     address: str | None = None
     is_confirmed: bool = False
+
+
+# --- Détail public d'un match : compositions et événements ----------------------------------
+class PublicLineupPlayer(BaseModel):
+    """Seulement le nom d'usage, le numéro et le poste (joueurs mineurs : rien de plus)."""
+
+    person_id: uuid.UUID
+    display_name: str
+    shirt_number: int | None
+    position: str | None
+    is_captain: bool
+    is_goalkeeper: bool
+
+
+class PublicTeamSheet(BaseModel):
+    team_id: uuid.UUID
+    starters: list[PublicLineupPlayer]
+    substitutes: list[PublicLineupPlayer]
+
+
+class PublicEvent(BaseModel):
+    team_id: uuid.UUID
+    type: str
+    minute: int
+    added_time: int | None
+    player: str
+    related: str | None
+
+
+class MatchDetail(BaseModel):
+    match: MatchOut
+    lineups_published: bool
+    home: PublicTeamSheet | None
+    away: PublicTeamSheet | None
+    events: list[PublicEvent]
+    referee: str | None
+    attendance: int | None
