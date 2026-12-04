@@ -1,0 +1,161 @@
+# Voir et tester LDS Connect sur son ordinateur (Docker)
+
+Ce guide installe toute la plateforme sur un ordinateur : site public, espace officiels, base
+de données, SMS et paiements **simulés** (aucun SMS réel n'est envoyé, aucun argent ne circule).
+Tout reste sur l'ordinateur ; rien n'est publié sur Internet.
+
+## 1. Avant de commencer
+
+- **Docker Desktop** installé et **démarré** (icône de la baleine active). Sous Windows, il
+  utilise WSL 2 : Docker Desktop le propose à l'installation.
+- **Git** : <https://git-scm.com/downloads>.
+- 8 Go de mémoire vive conseillés, 10 Go d'espace disque libre.
+- Une connexion Internet **pour la première installation seulement** (téléchargement des images).
+  Ensuite, la plateforme fonctionne sans Internet.
+
+Sous Windows, les commandes se tapent dans **PowerShell** (l'invite commence par `PS`). Dans
+l'**Invite de commandes** (cmd), taper d'abord `powershell`, ou suivre l'encadré « cmd » de
+l'étape 3. Sous Mac et Linux, dans le **Terminal**. Chaque bloc se copie et se colle en entier.
+
+## 2. Récupérer le code
+
+Windows (PowerShell) :
+
+```powershell
+git clone --config core.autocrlf=input https://github.com/Sade-christian-beatus/LDS-Connect.git lds-connect
+cd lds-connect
+```
+
+Mac et Linux :
+
+```bash
+git clone https://github.com/Sade-christian-beatus/LDS-Connect.git lds-connect && cd lds-connect
+```
+
+## 3. Créer la configuration et les clés
+
+Les clés (chiffrement des CNIB, signature des licences et des billets) sont générées sur
+l'ordinateur ; elles ne quittent jamais le fichier `.env`, qui n'est pas versionné.
+
+Windows (PowerShell) :
+
+```powershell
+Copy-Item .env.example .env
+docker compose build api
+docker compose run --rm --no-deps -v "${PWD}/.env:/tmp/lds.env" api python -m lds_api.cli gen-keys --write /tmp/lds.env
+```
+
+Windows (Invite de commandes, cmd) :
+
+```bat
+copy .env.example .env
+docker compose build api
+docker compose run --rm --no-deps -v "%cd%\.env:/tmp/lds.env" api python -m lds_api.cli gen-keys --write /tmp/lds.env
+```
+
+Les commandes des étapes suivantes s'utilisent telles quelles dans cmd comme dans PowerShell.
+
+Mac et Linux :
+
+```bash
+make env
+```
+
+## 4. Lancer la plateforme
+
+La première fois, la construction prend 10 à 15 minutes.
+
+Windows (PowerShell) :
+
+```powershell
+docker compose up -d --build
+docker compose exec api alembic upgrade head
+docker compose exec api python -m lds_api.cli seed
+```
+
+Mac et Linux :
+
+```bash
+make up && make migrate && make seed
+```
+
+Si la commande `alembic` répond que la base n'est pas prête, attendre 20 secondes et la relancer.
+
+## 5. Ouvrir la plateforme
+
+| Quoi | Adresse |
+|---|---|
+| Site public et espace officiels | <http://localhost:3000> |
+| Connexion des officiels | <http://localhost:3000/connexion> |
+| SMS et paiements simulés (codes de vote, paiement des billets) | <http://localhost:8090> |
+| Courriels envoyés | <http://localhost:8025> |
+
+Mot de passe de tous les comptes de démonstration : `Lds2027-demo`.
+
+| Compte | Pour tester |
+|---|---|
+| `superadmin@lds.local` | tout, dont l'identité visuelle (logo) et les comptes |
+| `admin@lds.local` | registre, licences, calendrier, saison, billetterie, votes, talents, journal |
+| `club.vinnim@lds.local` | un club : l'effectif de Vinnim du Kadiogo |
+| `delegue@lds.local` | la feuille de match (sur téléphone : outils de développement, vue mobile) |
+| `controle@lds.local` | le contrôle des licences et des billets au stade |
+
+Pour voter : choisir un vote, saisir un numéro, puis lire le code reçu dans
+<http://localhost:8090>. Pour un billet : payer dans le simulateur à la même adresse.
+
+## 6. Ajouter les blasons, le logo et les vrais joueurs
+
+Ces fichiers ne sont **pas** dans le dépôt (dépôt public) : on les garde à part, par exemple
+dans un dossier `pieces` à côté du code.
+
+**Blasons des équipes** (archive ZIP des 20 images) :
+
+```powershell
+docker compose cp .\blasons.zip api:/tmp/blasons.zip
+docker compose exec api python -m lds_api.cli import-logos --zip /tmp/blasons.zip
+```
+
+**Logo de la Ligue** : se connecter avec `superadmin@lds.local`, menu « Identité », envoyer
+l'image.
+
+**Vrais joueurs** (fichier CSV des listes de sélection régionales) : faire d'abord un essai à
+blanc, qui n'écrit rien, puis l'import. Les joueurs fictifs des équipes concernées sont retirés de
+l'effectif ; les lignes incomplètes (date de naissance absente) et les listes d'attente sont
+signalées et ne sont pas importées. **Les numéros de CNIB ne sont jamais importés**, même si le
+fichier en contient : ils se saisissent à l'écran, joueur par joueur, au moment de la licence.
+Relancer l'import ne crée pas de doublon.
+
+```powershell
+docker compose cp .\joueurs-selections-regionales.csv api:/tmp/joueurs.csv
+docker compose exec api python -m lds_api.cli import-players --csv /tmp/joueurs.csv --dry-run
+docker compose exec api python -m lds_api.cli import-players --csv /tmp/joueurs.csv --remplacer-fictifs
+```
+
+Mac et Linux : `make import-logos ZIP=blasons.zip` puis `make import-players CSV=joueurs.csv`
+(ajouter `DRY=1` pour l'essai à blanc).
+
+Le fichier des joueurs contient des données personnelles, dont celles de mineurs : ne pas
+l'envoyer par messagerie, ne pas le mettre dans le dépôt, le supprimer de l'ordinateur quand il
+n'est plus utile.
+
+## 7. Arrêter, relancer, repartir de zéro
+
+Les données sont conservées d'un lancement à l'autre.
+
+| Action | Commande |
+|---|---|
+| Arrêter | `docker compose down` |
+| Relancer | `docker compose up -d` |
+| Voir ce qui se passe | `docker compose logs -f --tail=100` |
+| Tout effacer et repartir de zéro | `docker compose down -v`, puis reprendre à l'étape 4 |
+
+## 8. En cas de problème
+
+- **« port is already allocated »** : un autre logiciel utilise le port 3000, 8000 ou 5432.
+  Le fermer, ou changer `WEB_PORT` ou `API_PORT` dans `.env`.
+- **Docker ne répond pas** : vérifier que Docker Desktop est démarré ; sous Windows, que WSL 2
+  est activé (Docker Desktop, Paramètres, Général).
+- **Page blanche ou lente au premier affichage** : en mode développement, chaque page est
+  préparée à sa première visite ; patienter quelques secondes et recharger.
+- **Clés manquantes au démarrage de l'API** : l'étape 3 n'a pas été faite, ou `.env` a été
+  remplacé. Relancer l'étape 3 (les clés existantes ne sont jamais écrasées).
