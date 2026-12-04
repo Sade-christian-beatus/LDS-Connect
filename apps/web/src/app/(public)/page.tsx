@@ -11,6 +11,7 @@ import { ScorersTable } from "@/components/ScorersTable";
 import { StandingsTable } from "@/components/StandingsTable";
 import { TeamBadge } from "@/components/TeamBadge";
 import { Partners } from "@/components/home/Partners";
+import { SectionTitle } from "@/components/SectionTitle";
 import { type Promo, PromoCarousel } from "@/components/home/PromoCarousel";
 import { type Story, Stories } from "@/components/home/Stories";
 import { BALLOT_KIND_LABEL, formatDate, formatFcfa, formatTime, PHASE_LABEL } from "@/lib/format";
@@ -27,22 +28,6 @@ export default function Accueil() {
 
 function HomeSkeleton() {
   return <div className="h-80 animate-pulse rounded-2xl bg-pitch/80" aria-label="Chargement…" />;
-}
-
-function SectionTitle({ children, href, more }: { children: React.ReactNode; href?: string; more?: string }) {
-  return (
-    <div className="mb-3 flex items-end justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-xl font-black tracking-tight text-heading">
-        <span aria-hidden className="h-5 w-1.5 rounded-full bg-lds-red" />
-        {children}
-      </h2>
-      {href && (
-        <Link href={href} className="text-sm font-semibold text-lds-green hover:underline dark:text-green-300">
-          {more ?? "Tout voir"} →
-        </Link>
-      )}
-    </div>
-  );
 }
 
 const optional = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);

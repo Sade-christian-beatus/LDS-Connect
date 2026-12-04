@@ -1,7 +1,7 @@
 // Maillot numéroté aux couleurs de l'équipe (compositions d'équipe). Dessin générique : ce
 // n'est pas le maillot officiel du club.
 
-function readable(hex: string) {
+export function readable(hex: string) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
   if (!m) return "#ffffff";
   const n = parseInt(m[1], 16);
