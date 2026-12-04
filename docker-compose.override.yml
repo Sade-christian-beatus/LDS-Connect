@@ -1,12 +1,16 @@
 # Surcouche de développement local (fusionnée automatiquement par `docker compose up`).
+# Ports ouverts sur l'ordinateur : réglables dans .env si l'un est déjà pris ou interdit par
+# Windows (« ports are not available ») — par exemple POSTGRES_HOST_PORT=55432. Les services
+# communiquent entre eux par le réseau interne de Docker : ces ports ne servent qu'aux outils
+# lancés directement sur l'ordinateur.
 services:
   postgres:
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
 
   redis:
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
 
   api:
     command: ["uvicorn", "lds_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--app-dir", "src"]
@@ -35,8 +39,8 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "127.0.0.1:8025:8025"   # interface web
-      - "127.0.0.1:1025:1025"   # SMTP
+      - "127.0.0.1:${MAILPIT_WEB_PORT:-8025}:8025"   # interface web
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"   # SMTP
 
   simulateurs:
     build: ./apps/simulateurs
@@ -44,4 +48,4 @@ services:
       # Même secret que l'API pour signer les notifications de paiement
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
     ports:
-      - "127.0.0.1:8090:8090"   # boîte de réception SMS + paiements simulés
+      - "127.0.0.1:${SIMULATEURS_PORT:-8090}:8090"   # boîte de réception SMS + paiements simulés
