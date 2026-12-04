@@ -24,7 +24,16 @@ export function MatchHero({ match, children, compact = false }: { match: Match; 
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border-[24px] border-white/5" />
       <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full border-[18px] border-yellow-400/10" />
       <div className={`relative ${compact ? "p-4" : "p-5 sm:p-7"}`}>
-        <p className="text-center text-xs font-semibold uppercase tracking-widest text-yellow-300">{stage}</p>
+        <p className="flex items-center justify-center gap-2 text-center text-[11px] font-bold uppercase tracking-widest text-green-50 sm:text-xs">
+          <svg viewBox="0 0 30 20" className="h-3.5 w-5 shrink-0 rounded-[2px]" aria-hidden>
+            <rect width="30" height="10" fill="#c1272d" />
+            <rect y="10" width="30" height="10" fill="#1f7a3a" />
+            <path d="m15 6 1.18 3.62h3.8l-3.08 2.24 1.18 3.62L15 13.24l-3.08 2.24 1.18-3.62-3.08-2.24h3.8Z" fill="#f2c230" />
+          </svg>
+          <span className="hidden sm:inline">Ligue de la Souveraineté</span>
+          <span aria-hidden className="hidden text-green-200 sm:inline">›</span>
+          <span className="text-yellow-300">{stage}</span>
+        </p>
         <div className="mt-3 flex items-center gap-3">
           <Team team={match.home} />
           <div className="w-28 shrink-0 text-center">
