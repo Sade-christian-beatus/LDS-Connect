@@ -267,7 +267,7 @@ class Demo:
         for n in range(18):
             tt = rng.choices(types[first], weights=[6, 4, 1])[0]
             phone = f"+2267{rng.randint(0, 9)}{rng.randint(100000, 999999)}"
-            o = self.c.post(
+            r = self.c.post(
                 "/tickets/orders",
                 json={
                     "ticket_type_id": tt["id"],
@@ -275,7 +275,14 @@ class Demo:
                     "buyer_name": rng.choice(names),
                     "phone": phone,
                 },
-            ).json()
+            )
+            o = r.json()
+            if r.status_code >= 400 or "checkout_url" not in o:
+                raise SystemExit(
+                    f"Billetterie : commande refusée par l'API "
+                    f"({r.status_code} : {o.get('detail', o)}). "
+                    "Vérifiez PAYMENT_PROVIDER=simulator dans .env, puis recréez le conteneur api."
+                )
             pid = o["checkout_url"].rsplit("/", 1)[1]
             outcome = "fail" if n % 9 == 8 else "success"
             httpx.post(f"{self.sim}/payment/{pid}/{outcome}", follow_redirects=False, timeout=30)
