@@ -183,6 +183,34 @@ def cmd_import_players(args: argparse.Namespace) -> None:
         print(f"{team:<30} {status:<11} {n}")
 
 
+def cmd_prepare_demo(args: argparse.Namespace) -> None:
+    from lds_api.core.config import get_settings
+    from lds_api.db.session import SessionLocal
+    from lds_api.services import demo
+
+    demo._guard()
+    read = lambda p: Path(p).read_bytes() if p else None  # noqa: E731
+    with SessionLocal() as db:
+        demo.load_identity(db, print, logo=read(args.logo), blasons=read(args.blasons))
+        if args.joueurs:
+            demo.load_players(db, print, read(args.joueurs))
+        demo.complete_squads(db, print)
+        db.commit()
+        played = demo.already_played(db)
+    if played:
+        print("Matchs, billetterie et votes : déjà préparés (rien de plus n'est ajouté)")
+    else:
+        sim = args.simulateur or get_settings().payment_simulator_url
+        run = demo.Demo(args.api, sim, print)
+        run.play_rounds()
+        run.ticketing()
+        run.votes(SessionLocal)
+    with SessionLocal() as db:
+        demo.refresh_stats(db, print)
+        db.commit()
+    print("Démonstration prête.")
+
+
 def cmd_import_logos(args: argparse.Namespace) -> None:
     import sys
 
@@ -251,6 +279,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Retire d'abord des équipes concernées les joueurs fictifs de démonstration",
     )
     p.set_defaults(func=cmd_import_players)
+
+    p = sub.add_parser(
+        "prepare-demo", help="Prépare une démonstration (logo, blasons, joueurs, matchs, votes)"
+    )
+    p.add_argument("--logo", help="Image du logo de la Ligue (hors dépôt)")
+    p.add_argument("--blasons", help="Archive ZIP des blasons des équipes (hors dépôt)")
+    p.add_argument("--joueurs", help="CSV des sélections régionales (hors dépôt)")
+    p.add_argument("--api", default="http://127.0.0.1:8000", help="Adresse de l'API en marche")
+    p.add_argument("--simulateur", help="Adresse du simulateur de paiement (défaut : réglages)")
+    p.set_defaults(func=cmd_prepare_demo)
 
     p = sub.add_parser("reset-mfa", help="Réinitialise la double authentification d'un compte")
     p.add_argument("--email", required=True)
