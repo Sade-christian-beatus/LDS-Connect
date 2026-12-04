@@ -13,8 +13,9 @@ Tout reste sur l'ordinateur ; rien n'est publié sur Internet.
 - Une connexion Internet **pour la première installation seulement** (téléchargement des images).
   Ensuite, la plateforme fonctionne sans Internet.
 
-Sous Windows, les commandes se tapent dans **PowerShell** ; sous Mac et Linux, dans le
-**Terminal**. Chaque bloc ci-dessous se copie et se colle en entier.
+Sous Windows, les commandes se tapent dans **PowerShell** (l'invite commence par `PS`). Dans
+l'**Invite de commandes** (cmd), taper d'abord `powershell`, ou suivre l'encadré « cmd » de
+l'étape 3. Sous Mac et Linux, dans le **Terminal**. Chaque bloc se copie et se colle en entier.
 
 ## 2. Récupérer le code
 
@@ -43,6 +44,17 @@ Copy-Item .env.example .env
 docker compose build api
 docker compose run --rm --no-deps -v "${PWD}/.env:/tmp/lds.env" api python -m lds_api.cli gen-keys --write /tmp/lds.env
 ```
+
+Windows (Invite de commandes, cmd) :
+
+```bat
+copy .env.example .env
+docker compose build api
+docker compose run --rm --no-deps -v "%cd%\.env:/tmp/lds.env" api python -m lds_api.cli gen-keys --write /tmp/lds.env
+```
+
+Les commandes des étapes suivantes sont les mêmes dans cmd et dans PowerShell, sauf
+`.\fichier` qui s'écrit pareil dans les deux.
 
 Mac et Linux :
 
