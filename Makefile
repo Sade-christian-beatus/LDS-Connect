@@ -92,6 +92,9 @@ restore: ## Restaure une sauvegarde : make restore FILE=backups/xxx.dump
 import-logos: ## Importe les blasons des équipes : make import-logos ZIP=blasons.zip (DRY=1 pour vérifier)
 	$(API_EXEC) -T python -m lds_api.cli import-logos --zip - $(if $(DRY),--dry-run,) < $(ZIP)
 
+import-players: ## Importe les joueurs réels : make import-players CSV=joueurs.csv (DRY=1 pour vérifier)
+	$(API_EXEC) -T python -m lds_api.cli import-players --csv - --remplacer-fictifs $(if $(DRY),--dry-run,) < $(CSV)
+
 purge: ## Efface les données arrivées au terme de leur conservation (DRY=1 pour simuler)
 	$(API_EXEC) python -m lds_api.cli purge $(if $(DRY),--dry-run,)
 

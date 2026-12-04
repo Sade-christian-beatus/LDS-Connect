@@ -160,6 +160,29 @@ def cmd_reset_mfa(args: argparse.Namespace) -> None:
     print(f"Double authentification réinitialisée pour {args.email} : à réactiver à la connexion.")
 
 
+def cmd_import_players(args: argparse.Namespace) -> None:
+    import sys
+    from collections import Counter
+
+    from lds_api.db.session import SessionLocal
+    from lds_api.services import squad_import
+
+    data = sys.stdin.buffer.read() if args.csv == "-" else Path(args.csv).read_bytes()
+    with SessionLocal() as db:
+        lines, released = squad_import.import_players(
+            db, None, data, dry_run=args.dry_run, replace_fictitious=args.remplacer_fictifs
+        )
+        if not args.dry_run:
+            db.commit()
+    for team, n in sorted(released.items()):
+        print(f"{team} : {n} joueur(s) fictif(s) retiré(s) de l'effectif")
+    for line in lines:
+        if line.status not in {"importé", "à importer"}:
+            print(f"{line.status:<8} {line.team} — {line.name} : {line.reason}")
+    for (team, status), n in sorted(Counter((x.team, x.status) for x in lines).items()):
+        print(f"{team:<30} {status:<11} {n}")
+
+
 def cmd_import_logos(args: argparse.Namespace) -> None:
     import sys
 
@@ -218,6 +241,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="Affiche les correspondances sans rien importer"
     )
     p.set_defaults(func=cmd_import_logos)
+
+    p = sub.add_parser("import-players", help="Importe les effectifs réels depuis un CSV")
+    p.add_argument("--csv", required=True, help="CSV des sélections (« - » : entrée standard)")
+    p.add_argument("--dry-run", action="store_true", help="Contrôle le fichier sans rien importer")
+    p.add_argument(
+        "--remplacer-fictifs",
+        action="store_true",
+        help="Retire d'abord des équipes concernées les joueurs fictifs de démonstration",
+    )
+    p.set_defaults(func=cmd_import_players)
 
     p = sub.add_parser("reset-mfa", help="Réinitialise la double authentification d'un compte")
     p.add_argument("--email", required=True)
