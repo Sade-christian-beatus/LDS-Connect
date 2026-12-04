@@ -151,8 +151,18 @@ Les données sont conservées d'un lancement à l'autre.
 
 ## 8. En cas de problème
 
-- **« port is already allocated »** : un autre logiciel utilise le port 3000, 8000 ou 5432.
-  Le fermer, ou changer `WEB_PORT` ou `API_PORT` dans `.env`.
+- **« ports are not available » ou « port is already allocated »** : un port est déjà pris
+  (par exemple un PostgreSQL installé sur l'ordinateur) ou réservé par Windows. Ajouter à la fin
+  du fichier `.env` d'autres ports, puis relancer `docker compose up -d` :
+
+  ```
+  POSTGRES_HOST_PORT=55432
+  REDIS_HOST_PORT=56379
+  ```
+
+  Pour le site ou l'API, changer de même `WEB_PORT` ou `API_PORT` (l'adresse du site devient
+  alors `http://localhost:<WEB_PORT>`). Pour voir les ports que Windows se réserve :
+  `netsh interface ipv4 show excludedportrange protocol=tcp`.
 - **Docker ne répond pas** : vérifier que Docker Desktop est démarré ; sous Windows, que WSL 2
   est activé (Docker Desktop, Paramètres, Général).
 - **Page blanche ou lente au premier affichage** : en mode développement, chaque page est
