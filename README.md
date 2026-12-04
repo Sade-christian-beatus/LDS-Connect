@@ -10,7 +10,8 @@ et payé par la Ligue, sans dépendance à un service payant imposé.
 ## Installation locale en 5 commandes
 
 Prérequis : Docker (avec Compose), `make` et `git`. Aucun outil Python ou Node n'est nécessaire
-sur la machine.
+sur la machine. **Sous Windows (sans `make`), ou pour un pas-à-pas complet avec les blasons et
+les vrais joueurs : [docs/INSTALLATION_LOCALE.md](docs/INSTALLATION_LOCALE.md).**
 
 ```bash
 git clone <adresse-du-dépôt> lds-connect && cd lds-connect
@@ -145,5 +146,6 @@ docs/              Architecture, déploiement, données personnelles, questions 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Déploiement](docs/DEPLOIEMENT.md) — serveur Linux + Docker, TLS, sauvegardes, mises à jour
 - [Données personnelles](docs/DONNEES_PERSONNELLES.md) — mineurs, chiffrement, journalisation, CIL
+- [Installation sur son ordinateur](docs/INSTALLATION_LOCALE.md) — Windows, Mac, Linux avec Docker
 - [Accessibilité](docs/ACCESSIBILITE.md) — lecteurs d'écran, règles pour les nouveaux écrans, contrôle automatique
 - [Questions ouvertes](docs/QUESTIONS_OUVERTES.md) — points à trancher par la Ligue

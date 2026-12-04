@@ -9,7 +9,7 @@ WEB_DIR = apps/web
 
 .DEFAULT_GOAL := help
 .PHONY: help env keys keys-into-env up dev down logs migrate seed test lint e2e shell-db \
-        install-local dev-local migrate-local seed-local test-local backup restore import-logos purge export
+        install-local dev-local migrate-local seed-local test-local backup restore import-logos import-players purge export
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[32m%-16s\033[0m %s\n", $$1, $$2}'
