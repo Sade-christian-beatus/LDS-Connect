@@ -31,6 +31,8 @@ function Brand() {
   );
 }
 
+const ICON = "flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:bg-white/10";
+
 function StaticNav() {
   return (
     <nav aria-label="Navigation principale" className="flex gap-1 overflow-hidden text-sm">
@@ -54,21 +56,32 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <span className="flex-1 bg-lds-gold" />
           <span className="flex-1 bg-lds-green" />
         </div>
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-7xl px-4">
           <div className="flex items-center justify-between gap-3 py-2.5">
             <Brand />
-            <div className="flex items-center gap-1">
-              <Link
-                href="/billets"
-                className="hidden rounded-full border border-white/25 px-3 py-1.5 text-sm font-semibold hover:bg-white/10 sm:block"
-              >
-                Mes billets
-              </Link>
+            {/* Grand écran : le menu tient sur la même ligne que le logo et les icônes */}
+            <div className="hidden min-w-0 flex-1 justify-center xl:flex">
+              <Suspense fallback={<StaticNav />}>
+                <TopNav />
+              </Suspense>
+            </div>
+            <div className="flex shrink-0 items-center gap-0.5">
               <ListenButton />
               <ThemeToggle />
+              <Link href="/billets" aria-label="Mes billets" title="Mes billets" className={ICON}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+                  <path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3Zm11-4v12" />
+                </svg>
+              </Link>
+              <Link href="/connexion" aria-label="Mon compte : espace des officiels" title="Mon compte" className="ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-pitch hover:bg-lds-gold">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+                </svg>
+              </Link>
             </div>
           </div>
-          <div className="pb-2.5">
+          <div className="pb-2.5 xl:hidden">
             <Suspense fallback={<StaticNav />}>
               <TopNav />
             </Suspense>
@@ -76,10 +89,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
 
-      <main id="contenu" tabIndex={-1} className="mx-auto max-w-6xl space-y-8 px-4 py-6 pb-28 md:pb-10">{children}</main>
+      <main id="contenu" tabIndex={-1} className="mx-auto max-w-7xl space-y-8 px-4 py-6 pb-28 md:pb-10">{children}</main>
 
       <footer className="bg-pitch pb-24 text-green-100/80 md:pb-0 print:hidden">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm sm:grid-cols-3">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm sm:grid-cols-3">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <Suspense fallback={<BrandLogo size="lg" alt="" />}>

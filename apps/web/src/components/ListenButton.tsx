@@ -141,8 +141,8 @@ export function ListenButton() {
           <path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor" />
           <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" strokeLinecap="round" />
         </svg>
-        <span className="hidden lg:inline">{state === "idle" ? "Écouter la page" : "Arrêter"}</span>
-        <span className="sr-only lg:hidden">{state === "idle" ? "Écouter la page" : "Arrêter la lecture"}</span>
+        <span className="hidden 2xl:inline">{state === "idle" ? "Écouter la page" : "Arrêter"}</span>
+        <span className="sr-only 2xl:hidden">{state === "idle" ? "Écouter la page" : "Arrêter la lecture"}</span>
       </button>
 
       {state !== "idle" && (

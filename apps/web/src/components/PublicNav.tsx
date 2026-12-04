@@ -17,7 +17,7 @@ export function TopNav() {
             key={n.href}
             href={n.href}
             aria-current={on ? "page" : undefined}
-            className={`relative whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition ${
+            className={`relative whitespace-nowrap rounded-full px-3 py-1.5 xl:px-2.5 font-medium transition ${
               on ? "bg-white text-pitch" : "text-white/85 hover:bg-white/10 hover:text-white"
             }`}
           >
