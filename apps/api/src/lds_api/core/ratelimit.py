@@ -43,3 +43,13 @@ def hit(key: str, *, limit: int, window_seconds: int) -> None:
 def reset(key: str) -> None:
     with contextlib.suppress(redis.RedisError):
         get_redis().delete(f"rl:{key}")
+
+
+def reset_prefix(prefix: str) -> int:
+    """Efface tous les compteurs commençant par `prefix` (démonstration uniquement)."""
+    n = 0
+    with contextlib.suppress(redis.RedisError):
+        r = get_redis()
+        for key in r.scan_iter(match=f"rl:{prefix}*", count=500):
+            n += r.delete(key)
+    return n

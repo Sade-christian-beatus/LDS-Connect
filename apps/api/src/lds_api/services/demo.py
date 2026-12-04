@@ -22,9 +22,10 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from lds_api.core import ratelimit
 from lds_api.core.config import get_settings
 from lds_api.core.errors import BusinessError
-from lds_api.models import Match, SquadMembership
+from lds_api.models import Accreditation, Ballot, Match, SquadMembership
 from lds_api.models.enums import MatchStatus, MembershipKind, MembershipStatus, Position
 from lds_api.services import audit, licences, media, seasons, squad_import, talents
 
@@ -225,8 +226,18 @@ class Demo:
         admin = self.login("admin@lds.local")
         matches = self.c.get("/admin/ticketing/matches", headers=admin).json()
         matches = [m for m in matches if m["home"] and m["kickoff_at"]][:3]
+        # Les 18 commandes viennent toutes de la même adresse : on repart de compteurs vides pour
+        # qu'une démonstration relancée dans l'heure ne bute pas sur la limite anti-abus.
+        ratelimit.reset_prefix("order:")
         types: dict[str, list] = {}
         for m in matches:
+            # Étape reprise après une interruption : on réutilise les catégories déjà créées
+            existing = self.c.get(
+                "/admin/ticket-types", headers=admin, params={"match_id": m["id"]}
+            ).json()
+            if existing:
+                types[m["id"]] = existing
+                continue
             for name, price, quota, desc in (
                 ("Pelouse", 500, 3000, "Places debout, côté virage"),
                 ("Tribune", 1000, 1500, "Places assises couvertes"),
@@ -431,6 +442,16 @@ class Demo:
         finally:
             svc.get_sms_provider = original
         self.log("Votes : 4 scrutins (2 ouverts, 1 à venir, 1 publié avec procès-verbal)")
+
+
+def done_steps(db: Session) -> dict[str, bool]:
+    """Étapes déjà faites : une démonstration interrompue reprend là où elle s'était arrêtée."""
+    return {
+        "matchs": already_played(db),
+        # Dernière action de l'étape billetterie : les accréditations
+        "billetterie": db.scalar(select(Accreditation.id).limit(1)) is not None,
+        "votes": db.scalar(select(Ballot.id).limit(1)) is not None,
+    }
 
 
 def already_played(db: Session) -> bool:
