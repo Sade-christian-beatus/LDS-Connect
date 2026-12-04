@@ -18,6 +18,7 @@ services:
       ENVIRONMENT: development
       SMTP_HOST: mailpit
       SMS_SIMULATOR_URL: http://simulateurs:8090
+      PAYMENT_PROVIDER: simulator  # paiements simulés en local, jamais de vrai prestataire
       PAYMENT_SIMULATOR_URL: http://simulateurs:8090
       PAYMENT_CALLBACK_BASE_URL: http://api:8000
     volumes:
