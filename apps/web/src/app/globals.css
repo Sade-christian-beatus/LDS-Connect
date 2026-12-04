@@ -55,6 +55,25 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 5px #0a3a1e;
 }
+/* Stories de l'accueil : barre de progression de la diapositive en cours */
+@keyframes story-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* Carrousel des partenaires : défilement continu (arrêté si l'appareil réduit les animations) */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 /* « Écouter la page » : passage en cours de lecture, surligné */
 [data-reading] {
   outline: 3px solid var(--color-lds-gold);
