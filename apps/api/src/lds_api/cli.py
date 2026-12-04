@@ -196,15 +196,21 @@ def cmd_prepare_demo(args: argparse.Namespace) -> None:
             demo.load_players(db, print, read(args.joueurs))
         demo.complete_squads(db, print)
         db.commit()
-        played = demo.already_played(db)
-    if played:
+        done = demo.done_steps(db)
+    if all(done.values()):
         print("Matchs, billetterie et votes : déjà préparés (rien de plus n'est ajouté)")
     else:
         sim = args.simulateur or get_settings().payment_simulator_url
         run = demo.Demo(args.api, sim, print)
-        run.play_rounds()
-        run.ticketing()
-        run.votes(SessionLocal)
+        for step, action in (
+            ("matchs", run.play_rounds),
+            ("billetterie", run.ticketing),
+            ("votes", lambda: run.votes(SessionLocal)),
+        ):
+            if done[step]:
+                print(f"{step.capitalize()} : déjà préparé(s)")
+            else:
+                action()
     with SessionLocal() as db:
         demo.refresh_stats(db, print)
         db.commit()
