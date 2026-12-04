@@ -54,6 +54,15 @@ def get_match(match_id: uuid.UUID, db: DbSession):
     return fixtures.to_out(m)
 
 
+@router.get("/matches/{match_id}/details", response_model=fs.MatchDetail)
+def get_match_details(match_id: uuid.UUID, db: DbSession):
+    """Compositions et événements d'un match, publiés dès la soumission de la feuille."""
+    m = db.scalar(fixtures.match_query().where(Match.id == match_id))
+    if m is None:
+        raise NotFound("Match")
+    return fixtures.public_details(db, m)
+
+
 @router.get("/standings", response_model=list[fs.PoolStandings])
 def get_standings(db: DbSession):
     return standings.all_standings(db)

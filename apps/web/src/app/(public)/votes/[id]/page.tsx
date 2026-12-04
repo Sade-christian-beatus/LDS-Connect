@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ResultsBars } from "@/components/ResultsBars";
-import { BALLOT_KIND_LABEL, formatDateTime } from "@/lib/format";
+import { SectionTitle } from "@/components/SectionTitle";
+import { BALLOT_KIND_LABEL, formatDateTime, remaining } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
 import type { BallotOut } from "@/lib/types";
 import { VoteWidget } from "./vote-widget";
@@ -20,24 +21,41 @@ async function Ballot({ params }: { params: PageProps<"/votes/[id]">["params"] }
   return (
     <>
       <title>{`${b.title} · LDS Connect`}</title>
-      <Link href="/votes" className="text-sm text-lds-green underline">
-        ← Tous les votes
-      </Link>
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-wide text-lds-red">{BALLOT_KIND_LABEL[b.kind]}</p>
-        <h1 className="text-3xl font-black tracking-tight text-heading">{b.title}</h1>
-        {b.description && <p className="mt-1 text-muted">{b.description}</p>}
-        <p className="mt-1 text-sm text-muted">
-          Vote du {formatDateTime(b.opens_at)} au {formatDateTime(b.closes_at)}
-        </p>
+      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-lds-red via-red-800 to-[#3a0d0d] p-6 text-white shadow-xl sm:p-8">
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border-[26px] border-lds-gold/15" />
+        <nav aria-label="Fil d'Ariane" className="relative text-xs font-semibold text-red-100">
+          <Link href="/votes" className="hover:underline">
+            Votes du public
+          </Link>{" "}
+          › <span className="text-lds-gold">{BALLOT_KIND_LABEL[b.kind]}</span>
+        </nav>
+        <h1 className="relative mt-2 text-3xl font-black leading-tight sm:text-4xl">{b.title}</h1>
+        {b.description && <p className="relative mt-2 max-w-2xl text-red-50">{b.description}</p>}
+        <div className="relative mt-4 flex flex-wrap gap-2 text-sm">
+          <span className="rounded-full bg-black/25 px-3 py-1">
+            Du {formatDateTime(b.opens_at)} au {formatDateTime(b.closes_at)}
+          </span>
+          {b.state === "open" && <span className="rounded-full bg-lds-gold px-3 py-1 font-bold text-pitch">{remaining(b.closes_at)}</span>}
+          <span className="rounded-full bg-black/25 px-3 py-1">{b.is_paid ? "Vote payant" : "Vote gratuit"} · 1 vote par numéro</span>
+        </div>
+        {b.state === "open" && (
+          <ol className="relative mt-5 grid max-w-xl grid-cols-3 gap-2 text-xs font-semibold" aria-label="Étapes">
+            {["Choisissez", "Votre numéro", "Code SMS"].map((t, i) => (
+              <li key={t} className="flex items-center gap-2 rounded-xl bg-white/10 px-2 py-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white font-black text-lds-red">{i + 1}</span>
+                {t}
+              </li>
+            ))}
+          </ol>
+        )}
       </header>
 
       {b.state === "open" && <VoteWidget ballot={b} />}
-      {b.state === "upcoming" && <p className="rounded bg-blue-50 dark:bg-blue-950/40 p-3 text-blue-900 dark:text-blue-100">Le vote ouvrira le {formatDateTime(b.opens_at)}.</p>}
-      {b.state === "closed" && <p className="rounded bg-soft p-3">Le vote est terminé.</p>}
+      {b.state === "upcoming" && <p className="rounded-2xl bg-blue-50 dark:bg-blue-950/40 p-4 text-blue-900 dark:text-blue-100">Le vote ouvrira le {formatDateTime(b.opens_at)}.</p>}
+      {b.state === "closed" && <p className="rounded-2xl bg-soft p-4 font-semibold">Le vote est terminé.</p>}
 
       <section className="space-y-2">
-        <h2 className="text-xl font-black tracking-tight text-heading">Résultats{b.state === "open" ? " provisoires" : ""}</h2>
+        <SectionTitle bar="bg-lds-gold">Résultats{b.state === "open" ? " provisoires" : ""}</SectionTitle>
         {b.results_visible && b.results ? (
           <>
             <ResultsBars results={b.results} />

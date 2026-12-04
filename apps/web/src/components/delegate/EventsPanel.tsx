@@ -3,6 +3,17 @@ import { useMemo, useState } from "react";
 import { EVENT_LABEL } from "@/lib/format";
 import type { EventIn, EventType, Sheet } from "@/lib/types";
 
+const ICON: Record<string, string> = {
+  goal: "⚽",
+  penalty_goal: "⚽",
+  own_goal: "⚽",
+  penalty_missed: "✕",
+  yellow_card: "🟨",
+  second_yellow: "🟨",
+  red_card: "🟥",
+  substitution: "⇄",
+};
+
 const TYPES: EventType[] = [
   "goal",
   "penalty_goal",
@@ -96,7 +107,7 @@ export function EventsPanel({ sheet, editable, onAdd, onDelete }: Props) {
                   setPerson("");
                   setRelated("");
                 }}
-                className={`rounded py-2 text-sm font-semibold ${side === s ? "bg-lds-green text-white" : "bg-stone-100"}`}
+                className={`rounded-full py-2 text-sm font-semibold ${side === s ? "bg-lds-green text-white shadow" : "bg-stone-100"}`}
               >
                 {sheet[s].team.short_name}
               </button>
@@ -162,19 +173,22 @@ export function EventsPanel({ sheet, editable, onAdd, onDelete }: Props) {
               </select>
             </label>
           )}
-          <button type="submit" disabled={busy} className="w-full rounded bg-lds-green py-2 font-semibold text-white disabled:opacity-60">
+          <button type="submit" disabled={busy} className="w-full rounded-full bg-lds-green py-2.5 font-bold text-white shadow disabled:opacity-60">
             Ajouter l&apos;événement
           </button>
         </form>
       )}
 
-      <ol className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white" aria-label="Événements du match">
+      <ol className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm" aria-label="Événements du match">
         {sheet.events.length === 0 && <li className="p-3 text-sm text-stone-500">Aucun événement.</li>}
         {sheet.events.map((e) => {
           const home = e.team_id === sheet.home.team.id;
           return (
             <li key={e.id} className={`flex items-center gap-2 px-3 py-2 text-sm ${home ? "" : "flex-row-reverse text-right"}`}>
-              <span className="w-10 font-bold tabular-nums">{e.minute}&apos;</span>
+              <span className="w-10 font-black tabular-nums text-lds-red">{e.minute}&apos;</span>
+              <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100">
+                {ICON[e.type] ?? "•"}
+              </span>
               <span className="flex-1">
                 <span className="font-medium">{EVENT_LABEL[e.type]}</span> — {e.person_name}
                 {e.related_person_name && (

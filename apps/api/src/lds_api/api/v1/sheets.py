@@ -10,6 +10,7 @@ from sqlalchemy import select
 from lds_api.core.deps import Actor, DbSession, require
 from lds_api.core.rbac import Perm
 from lds_api.models import Match, MatchSheet
+from lds_api.models.enums import MatchStatus
 from lds_api.schemas import matchsheet as ms
 from lds_api.services import fixtures, seasons
 from lds_api.services import matchsheet as svc
@@ -37,7 +38,12 @@ def delegate_matches(
     )
     if not all_:
         now = datetime.now(UTC)
-        q = q.where((Match.kickoff_at.is_(None)) | (Match.kickoff_at <= now + timedelta(days=days)))
+        # Un match en cours reste toujours dans la liste, quelle que soit sa date prévue
+        q = q.where(
+            (Match.status == MatchStatus.LIVE)
+            | Match.kickoff_at.is_(None)
+            | (Match.kickoff_at <= now + timedelta(days=days))
+        )
     matches = list(db.scalars(q.order_by(Match.kickoff_at.nulls_last(), Match.round_number)))
     sheets = {
         s.match_id: s

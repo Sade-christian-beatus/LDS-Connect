@@ -42,7 +42,7 @@ export function MatchCard({ match }: { match: Match }) {
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: match.home?.primary_color ?? "transparent" }} />
       <span aria-hidden className="absolute inset-y-0 right-0 w-1.5" style={{ backgroundColor: match.away?.primary_color ?? "transparent" }} />
       <Side team={match.home} align="left" winner={homeWins} />
-      <div className="w-[4.25rem] shrink-0 text-center sm:w-24">
+      <Link href={`/matchs/${match.id}`} className="w-[4.25rem] shrink-0 rounded-lg text-center transition hover:bg-soft sm:w-24" title="Détail du match">
         {/* Score lu en toutes lettres (« 1 à 0, en direct, 66e minute ») ; l'affichage compact est masqué au lecteur d'écran */}
         {showScore && <span className="sr-only">{scoreSpeech(match)}</span>}
         {showScore ? (
@@ -73,7 +73,7 @@ export function MatchCard({ match }: { match: Match }) {
             `Journée ${match.round_number}`
           )}
         </div>
-      </div>
+      </Link>
       <Side team={match.away} align="right" winner={awayWins} />
     </div>
   );

@@ -19,7 +19,7 @@ async function audit(page: Page, path: string) {
 }
 
 async function pages(page: Page) {
-  const paths = ["/", "/calendrier", "/resultats", "/classements", "/statistiques", "/equipes", "/billetterie", "/votes", "/billets", "/accessibilite"];
+  const paths = ["/", "/calendrier", "/resultats", "/classements", "/statistiques", "/equipes", "/billetterie", "/votes", "/billets", "/accessibilite", "/partenaires"];
   // Une fiche d'équipe et une page d'achat, prises dans les liens du site quand elles existent
   // (sur une base neuve, aucun billet n'est encore en vente) : lecture sans attente
   const firstHref = (selector: string) => page.locator(selector).evaluateAll((els) => els[0]?.getAttribute("href") ?? null);

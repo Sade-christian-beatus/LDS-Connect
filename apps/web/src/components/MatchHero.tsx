@@ -1,4 +1,5 @@
 // Bandeau d'un match (accueil, billetterie, billets) : équipes en grand, date, stade.
+import { BurkinaFlag } from "./Flag";
 import { PitchLines } from "./Illustrations";
 import { scoreSpeech } from "@/lib/a11y";
 import { formatDate, formatTime, PHASE_LABEL } from "@/lib/format";
@@ -24,7 +25,12 @@ export function MatchHero({ match, children, compact = false }: { match: Match; 
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border-[24px] border-white/5" />
       <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full border-[18px] border-yellow-400/10" />
       <div className={`relative ${compact ? "p-4" : "p-5 sm:p-7"}`}>
-        <p className="text-center text-xs font-semibold uppercase tracking-widest text-yellow-300">{stage}</p>
+        <p className="flex items-center justify-center gap-2 text-center text-[11px] font-bold uppercase tracking-widest text-green-50 sm:text-xs">
+          <BurkinaFlag />
+          <span className="hidden sm:inline">Ligue de la Souveraineté</span>
+          <span aria-hidden className="hidden text-green-200 sm:inline">›</span>
+          <span className="text-yellow-300">{stage}</span>
+        </p>
         <div className="mt-3 flex items-center gap-3">
           <Team team={match.home} />
           <div className="w-28 shrink-0 text-center">

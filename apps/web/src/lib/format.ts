@@ -123,3 +123,13 @@ export const SALE_STATE: Record<string, { label: string; tone: "green" | "amber"
   sold_out: { label: "Complet", tone: "red" },
   closed: { label: "Fermées", tone: "stone" },
 };
+
+/** « Se termine dans 3 jours » (calculé au chargement de la page). */
+export function remaining(iso: string) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return "Clôture imminente";
+  const h = Math.floor(ms / 3_600_000);
+  if (h < 1) return "Se termine dans moins d'une heure";
+  if (h < 48) return `Se termine dans ${h} h`;
+  return `Se termine dans ${Math.floor(h / 24)} jours`;
+}

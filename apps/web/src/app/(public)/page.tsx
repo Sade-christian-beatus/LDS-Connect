@@ -10,7 +10,11 @@ import { MatchHero } from "@/components/MatchHero";
 import { ScorersTable } from "@/components/ScorersTable";
 import { StandingsTable } from "@/components/StandingsTable";
 import { TeamBadge } from "@/components/TeamBadge";
-import { BALLOT_KIND_LABEL, formatDate, formatFcfa, formatTime } from "@/lib/format";
+import { Partners } from "@/components/home/Partners";
+import { SectionTitle } from "@/components/SectionTitle";
+import { type Promo, PromoCarousel } from "@/components/home/PromoCarousel";
+import { type Story, Stories } from "@/components/home/Stories";
+import { BALLOT_KIND_LABEL, formatDate, formatFcfa, formatTime, PHASE_LABEL } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
 import type { BallotOut, Match, MatchTickets, PoolStandings, PublicTeam, Season, SeasonStats, TrophyRace as TrophyRaceData, Venue } from "@/lib/types";
 
@@ -24,22 +28,6 @@ export default function Accueil() {
 
 function HomeSkeleton() {
   return <div className="h-80 animate-pulse rounded-2xl bg-pitch/80" aria-label="Chargement…" />;
-}
-
-function SectionTitle({ children, href, more }: { children: React.ReactNode; href?: string; more?: string }) {
-  return (
-    <div className="mb-3 flex items-end justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-xl font-black tracking-tight text-heading">
-        <span aria-hidden className="h-5 w-1.5 rounded-full bg-lds-red" />
-        {children}
-      </h2>
-      {href && (
-        <Link href={href} className="text-sm font-semibold text-lds-green hover:underline dark:text-green-300">
-          {more ?? "Tout voir"} →
-        </Link>
-      )}
-    </div>
-  );
 }
 
 const optional = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
@@ -62,14 +50,178 @@ async function HomeContent() {
   const nextTickets = next && onSale.find((x) => x.match.id === next.id);
   const minPrice = nextTickets?.types.filter((t) => t.state === "on_sale").map((t) => t.price_fcfa);
   const openBallots = ballots.filter((b) => b.state === "open");
+  const live = matches.filter((m) => m.status === "live");
+  // Ouagadougou vit à l'heure UTC : « aujourd'hui » se compare sur la date UTC
+  const today = new Date().toISOString().slice(0, 10);
+  const heroTitle = next?.kickoff_at?.slice(0, 10) === today ? "Match du jour" : "Prochain match";
+  const stage = (m: Match) => (m.phase === "group" ? `Poule ${m.pool_code} · Journée ${m.round_number}` : PHASE_LABEL[m.phase]);
+  const minFcfa = minPrice && minPrice.length > 0 ? Math.min(...minPrice) : null;
+
+  // --- Stories : ce qui se passe dans la Ligue, en quelques diapositives
+  const stories: Story[] = [];
+  if (live.length)
+    stories.push({
+      id: "direct",
+      cover: "En\ndirect",
+      label: "En direct",
+      tone: "live",
+      slides: live.map((m) => ({
+        kicker: `${stage(m)} · ${m.live_minute ?? 0}'`,
+        title: `${m.home?.short_name ?? "?"} – ${m.away?.short_name ?? "?"}`,
+        teams: [m.home ?? null, m.away ?? null],
+        score: `${m.home_score ?? 0} – ${m.away_score ?? 0}`,
+        href: `/matchs/${m.id}`,
+        cta: "Suivre le match",
+      })),
+    });
+  const finished = matches.filter((m) => m.status === "finished" && m.phase === "group");
+  const lastRound = Math.max(0, ...finished.map((m) => m.round_number ?? 0));
+  const roundResults = finished.filter((m) => m.round_number === lastRound);
+  if (roundResults.length)
+    stories.push({
+      id: "resultats",
+      cover: `Résultats\nJ${lastRound}`,
+      label: `Journée ${lastRound}`,
+      tone: "green",
+      slides: roundResults.map((m) => ({
+        kicker: `Poule ${m.pool_code} · Journée ${lastRound}`,
+        title: `${m.home?.short_name ?? "?"} – ${m.away?.short_name ?? "?"}`,
+        teams: [m.home ?? null, m.away ?? null],
+        score: `${m.home_score ?? 0} – ${m.away_score ?? 0}`,
+        href: `/matchs/${m.id}`,
+        cta: "Voir le match",
+      })),
+    });
+  if (standings.some((p) => p.rows[0]?.played))
+    stories.push({
+      id: "classement",
+      cover: "Le\nclassement",
+      label: "Classement",
+      tone: "night",
+      slides: standings.map((p) => ({
+        kicker: `${p.pool_name} · ${p.host_city}`,
+        title: `${p.rows[0].team.name} en tête`,
+        team: p.rows[0].team,
+        big: `${p.rows[0].points} pts`,
+        text: p.rows
+          .slice(1, 4)
+          .map((r) => `${r.rank}e ${r.team.short_name} (${r.points})`)
+          .join(" · "),
+        href: "/classements",
+        cta: "Tout le classement",
+      })),
+    });
+  if (stats.scorers.length)
+    stories.push({
+      id: "buteurs",
+      cover: "Top\nbuteurs",
+      label: "Buteurs",
+      tone: "red",
+      slides: stats.scorers.slice(0, 3).map((r) => ({
+        kicker: `Meilleurs buteurs · ${r.rank === 1 ? "1er" : `${r.rank}e`}`,
+        title: r.display_name,
+        team: r.team,
+        big: `${r.value} but${r.value > 1 ? "s" : ""}`,
+        text: r.team.name,
+        href: "/statistiques",
+        cta: "Toutes les statistiques",
+      })),
+    });
+  const raceSlides = race.trophies
+    .filter((t) => t.leaders.length)
+    .map((t) => ({
+      kicker: "La course aux trophées",
+      title: t.title,
+      team: t.leaders[0].team ?? null,
+      big: t.leaders[0].display_name,
+      text: t.criterion,
+      href: "/statistiques",
+      cta: "Voir la course",
+    }));
+  if (raceSlides.length) stories.push({ id: "trophees", cover: "Les 5\ntrophées", label: "Trophées", tone: "gold", slides: raceSlides });
+  if (openBallots.length)
+    stories.push({
+      id: "votes",
+      cover: "Votez",
+      label: "Votes",
+      tone: "red",
+      slides: openBallots.map((b) => ({
+        kicker: BALLOT_KIND_LABEL[b.kind] ?? "Vote du public",
+        title: b.title,
+        text: b.description ?? "Un vote par numéro, confirmé par SMS.",
+        big: "🗳",
+        href: `/votes/${b.id}`,
+        cta: "Voter",
+      })),
+    });
+  if (next && minFcfa != null)
+    stories.push({
+      id: "billets",
+      cover: "Vos\nbillets",
+      label: "Billets",
+      tone: "gold",
+      slides: [
+        {
+          kicker: `Billetterie · ${formatDate(next.kickoff_at)}`,
+          title: `${next.home?.short_name ?? "?"} – ${next.away?.short_name ?? "?"}`,
+          teams: [next.home ?? null, next.away ?? null],
+          text: "Paiement mobile money · billet à QR code, valable même sans réseau.",
+          href: `/billetterie/${next.id}`,
+          cta: `Dès ${formatFcfa(minFcfa)}`,
+        },
+      ],
+    });
+
+  // --- Carrousel promotionnel
+  const promos: Promo[] = [];
+  if (next && minFcfa != null)
+    promos.push({
+      id: "billets",
+      kicker: "Billetterie",
+      title: `Votre place pour ${next.home?.short_name} – ${next.away?.short_name}`,
+      text: `${formatDate(next.kickoff_at)} · paiement mobile money, billet à QR code sur votre téléphone.`,
+      href: `/billetterie/${next.id}`,
+      cta: `Dès ${formatFcfa(minFcfa)}`,
+      tone: "gold",
+    });
+  if (openBallots[0])
+    promos.push({
+      id: "vote",
+      kicker: "Votes du public",
+      title: openBallots[0].title,
+      text: "Un vote par numéro de téléphone, confirmé par SMS. Gratuit.",
+      href: `/votes/${openBallots[0].id}`,
+      cta: openBallots.length > 1 ? `Voter (${openBallots.length} votes ouverts)` : "Voter",
+      tone: "red",
+    });
+  promos.push({
+    id: "partenaire",
+    kicker: "Espace partenaire",
+    title: "Votre marque ici",
+    text: "Associez votre marque à la Ligue de la Souveraineté : 20 équipes, 17 régions, des milliers de supporters chaque journée.",
+    href: "/partenaires",
+    cta: "Devenir partenaire",
+    tone: "partner",
+  });
+  promos.push({
+    id: "trophees",
+    kicker: "Saison 2026-2027",
+    title: "La course aux cinq trophées",
+    text: "Vainqueur, meilleur buteur, meilleur gardien, homme du match, meilleur joueur : suivez-la en direct.",
+    href: "/statistiques",
+    cta: "Voir la course",
+    tone: "green",
+  });
 
   return (
     <>
+      <h1 className="sr-only">Ligue de la Souveraineté, {season.name} : accueil</h1>
+      <Stories stories={stories} />
       {next ? (
-        <section aria-label="Prochain match">
-          <h1 className="sr-only">
-            Ligue de la Souveraineté, {season.name} : accueil
-          </h1>
+        <section aria-label={heroTitle}>
+          <SectionTitle href={`/matchs/${next.id}`} more="Détail du match">
+            {heroTitle}
+          </SectionTitle>
           <MatchHero match={next}>
             <div className="space-y-4">
               <Countdown to={next.kickoff_at!} />
@@ -90,14 +242,16 @@ async function HomeContent() {
         <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-pitch to-lds-green p-6 text-white sm:p-8">
           <Stadium className="pointer-events-none absolute -bottom-6 right-0 w-2/3 max-w-xl opacity-60" />
           <p className="text-sm font-semibold uppercase tracking-widest text-lds-gold">{season.name}</p>
-          <h1 className="mt-1 text-3xl font-black sm:text-4xl">Ligue de la Souveraineté</h1>
+          <p className="mt-1 text-3xl font-black sm:text-4xl">Ligue de la Souveraineté</p>
           <p className="mt-2 max-w-2xl text-green-50">
             {leagueFacts(teams, season)}
           </p>
         </section>
       )}
 
-      <LiveScores initial={matches.filter((m) => m.status === "live")} />
+      <LiveScores initial={live} />
+
+      <PromoCarousel promos={promos} />
 
       {upcoming.length > 1 && (
         <section>
@@ -170,41 +324,12 @@ async function HomeContent() {
         <TrophyRace trophies={race.trophies} compact />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section>
-          <SectionTitle href="/statistiques" more="Statistiques">
-            Meilleurs buteurs
-          </SectionTitle>
-          <ScorersTable rows={stats.scorers} unit="buts" empty="Aucun but marqué pour le moment." />
-        </section>
-        <div className="space-y-4">
-          <Link
-            href={openBallots[0] ? `/votes/${openBallots[0].id}` : "/votes"}
-            className="group block overflow-hidden rounded-2xl bg-gradient-to-br from-lds-red to-red-800 p-5 text-white shadow"
-          >
-            <p className="text-xs font-semibold uppercase tracking-widest text-red-100">Votes du public</p>
-            <p className="mt-1 text-2xl font-black leading-tight">
-              {openBallots[0] ? openBallots[0].title : "Élisez vos joueurs préférés"}
-            </p>
-            <p className="mt-1 text-sm text-red-100">
-              {openBallots[0]
-                ? `${BALLOT_KIND_LABEL[openBallots[0].kind]} · vote ouvert, gratuit, par SMS`
-                : "Homme du match, but du mois, onze idéal…"}
-            </p>
-            <span className="mt-3 inline-block rounded-full bg-white px-4 py-1.5 text-sm font-bold text-lds-red group-hover:bg-red-50">
-              {openBallots.length ? `Voter (${openBallots.length} ouvert${openBallots.length > 1 ? "s" : ""})` : "Voir les votes"}
-            </span>
-          </Link>
-          <Link href="/billetterie" className="group block rounded-2xl bg-lds-gold p-5 text-pitch shadow">
-            <p className="text-xs font-semibold uppercase tracking-widest">Billetterie</p>
-            <p className="mt-1 text-2xl font-black leading-tight">Votre place au stade, sur votre téléphone</p>
-            <p className="mt-1 text-sm">Paiement mobile money · billet à QR code, valable même sans réseau.</p>
-            <span className="mt-3 inline-block rounded-full bg-pitch px-4 py-1.5 text-sm font-bold text-white">
-              {onSale.length ? `${onSale.length} match${onSale.length > 1 ? "s" : ""} en vente` : "Voir la billetterie"}
-            </span>
-          </Link>
-        </div>
-      </div>
+      <section>
+        <SectionTitle href="/statistiques" more="Statistiques">
+          Meilleurs buteurs
+        </SectionTitle>
+        <ScorersTable rows={stats.scorers} unit="buts" empty="Aucun but marqué pour le moment." />
+      </section>
 
       <section aria-label="Les équipes">
         <SectionTitle href="/equipes" more="Toutes les équipes">
@@ -253,6 +378,8 @@ async function HomeContent() {
           ))}
         </ul>
       </section>
+
+      <Partners />
     </>
   );
 }

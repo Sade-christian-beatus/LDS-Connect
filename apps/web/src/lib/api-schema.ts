@@ -583,6 +583,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/matches/{match_id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Match Details
+         * @description Compositions et événements d'un match, publiés dès la soumission de la feuille.
+         */
+        get: operations["get_match_details_api_v1_matches__match_id__details_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/standings": {
         parameters: {
             query?: never;
@@ -2748,6 +2768,20 @@ export interface components {
             /** E */
             e?: string | null;
         };
+        /** MatchDetail */
+        MatchDetail: {
+            match: components["schemas"]["MatchOut"];
+            /** Lineups Published */
+            lineups_published: boolean;
+            home: components["schemas"]["PublicTeamSheet"] | null;
+            away: components["schemas"]["PublicTeamSheet"] | null;
+            /** Events */
+            events: components["schemas"]["PublicEvent"][];
+            /** Referee */
+            referee: string | null;
+            /** Attendance */
+            attendance: number | null;
+        };
         /** MatchLog */
         MatchLog: {
             match: components["schemas"]["MatchOut"];
@@ -3157,6 +3191,24 @@ export interface components {
          * @enum {string}
          */
         Position: "GK" | "DF" | "MF" | "FW";
+        /** PublicEvent */
+        PublicEvent: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Type */
+            type: string;
+            /** Minute */
+            minute: number;
+            /** Added Time */
+            added_time: number | null;
+            /** Player */
+            player: string;
+            /** Related */
+            related: string | null;
+        };
         /** PublicKey */
         PublicKey: {
             /** Kid */
@@ -3175,6 +3227,27 @@ export interface components {
             prefix: string;
             /** Keys */
             keys: components["schemas"]["PublicKey"][];
+        };
+        /**
+         * PublicLineupPlayer
+         * @description Seulement le nom d'usage, le numéro et le poste (joueurs mineurs : rien de plus).
+         */
+        PublicLineupPlayer: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Shirt Number */
+            shirt_number: number | null;
+            /** Position */
+            position: string | null;
+            /** Is Captain */
+            is_captain: boolean;
+            /** Is Goalkeeper */
+            is_goalkeeper: boolean;
         };
         /** PublicPlayer */
         PublicPlayer: {
@@ -3269,6 +3342,18 @@ export interface components {
             players: components["schemas"]["PublicPlayer"][];
             /** Staff */
             staff: components["schemas"]["PublicStaff"][];
+        };
+        /** PublicTeamSheet */
+        PublicTeamSheet: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Starters */
+            starters: components["schemas"]["PublicLineupPlayer"][];
+            /** Substitutes */
+            substitutes: components["schemas"]["PublicLineupPlayer"][];
         };
         /** RefundIn */
         RefundIn: {
@@ -5452,6 +5537,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_match_details_api_v1_matches__match_id__details_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDetail"];
                 };
             };
             /** @description Validation Error */
