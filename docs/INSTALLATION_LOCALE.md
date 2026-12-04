@@ -190,5 +190,8 @@ Les données sont conservées d'un lancement à l'autre.
   est activé (Docker Desktop, Paramètres, Général).
 - **Page blanche ou lente au premier affichage** : en mode développement, chaque page est
   préparée à sa première visite ; patienter quelques secondes et recharger.
+- **« Billetterie : commande refusée par l'API »** pendant `prepare-demo` : le paiement simulé
+  n'est pas actif. Mettre à jour le code (`git pull`), puis `docker compose up -d` et relancer
+  la même commande : elle reprend là où elle s'était arrêtée, sans rien recréer en double.
 - **Clés manquantes au démarrage de l'API** : l'étape 3 n'a pas été faite, ou `.env` a été
   remplacé. Relancer l'étape 3 (les clés existantes ne sont jamais écrasées).
