@@ -59,7 +59,7 @@ export function SheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      <nav className="grid grid-cols-4 gap-1 text-sm" aria-label="Sections de la feuille">
+      <nav className="grid grid-cols-4 gap-1 rounded-full bg-stone-200/70 p-1 text-sm" aria-label="Sections de la feuille">
         {(
           [
             ["home", sheet.home.team.short_name],
@@ -73,7 +73,7 @@ export function SheetScreen({ matchId }: { matchId: string }) {
             type="button"
             aria-current={current === key}
             onClick={() => setTab(key)}
-            className={`truncate rounded py-2 font-semibold ${current === key ? "bg-lds-green text-white" : "bg-white ring-1 ring-stone-200"}`}
+            className={`truncate rounded-full px-2 py-2 font-semibold transition ${current === key ? "bg-pitch text-white shadow" : "text-stone-700 hover:bg-white/70"}`}
           >
             {label}
           </button>
@@ -162,30 +162,45 @@ export function SheetScreen({ matchId }: { matchId: string }) {
   );
 }
 
+const SHORT_STATUS: Record<string, string> = { draft: "Avant-match", submitted: "Match en cours", validated: "Validée" };
+
 function Scoreboard({ sheet }: { sheet: Sheet }) {
   const m = sheet.match;
   return (
-    <div className="rounded-xl bg-white p-3 shadow-sm">
-      <p className="text-center text-xs text-stone-500">
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#06180d] via-pitch to-lds-green p-4 text-white shadow-lg">
+      <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full border-[18px] border-lds-gold/10" />
+      <p className="relative text-center text-[11px] font-semibold uppercase tracking-widest text-green-100">
         {formatDate(m.kickoff_at)} · {formatTime(m.kickoff_at)} · {m.venue?.name ?? "Stade à définir"}
       </p>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <div className="flex flex-1 flex-col items-center gap-1 text-center">
-          <TeamBadge team={sheet.home.team} />
-          <span className="text-sm font-semibold leading-tight">{sheet.home.team.name}</span>
+      <div className="relative mt-3 flex items-center justify-between gap-2">
+        <div className="flex flex-1 flex-col items-center gap-1.5 text-center">
+          <span className="rounded-xl bg-white p-1 shadow">
+            <TeamBadge team={sheet.home.team} size="lg" />
+          </span>
+          <span className="text-sm font-bold leading-tight">{sheet.home.team.name}</span>
         </div>
         <div className="text-center">
-          <div className="text-3xl font-bold tabular-nums" aria-label="Score">
+          <div className="text-4xl font-black tabular-nums" aria-label="Score">
             {m.home_score ?? 0} – {m.away_score ?? 0}
           </div>
           {m.home_penalties != null && (
             <div className="text-xs">t.a.b. {m.home_penalties}–{m.away_penalties}</div>
           )}
-          <div className="text-xs font-semibold text-lds-green">{SHEET_STATUS_LABEL[sheet.status]}</div>
+          <div
+            className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+              sheet.status === "submitted" ? "bg-lds-red text-white" : sheet.status === "draft" ? "bg-white/15" : "bg-lds-gold text-pitch"
+            }`}
+          >
+            {sheet.status === "submitted" && <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" />}
+            <span className="sr-only">{SHEET_STATUS_LABEL[sheet.status]}</span>
+            <span aria-hidden className="whitespace-nowrap">{SHORT_STATUS[sheet.status] ?? SHEET_STATUS_LABEL[sheet.status]}</span>
+          </div>
         </div>
-        <div className="flex flex-1 flex-col items-center gap-1 text-center">
-          <TeamBadge team={sheet.away.team} />
-          <span className="text-sm font-semibold leading-tight">{sheet.away.team.name}</span>
+        <div className="flex flex-1 flex-col items-center gap-1.5 text-center">
+          <span className="rounded-xl bg-white p-1 shadow">
+            <TeamBadge team={sheet.away.team} size="lg" />
+          </span>
+          <span className="text-sm font-bold leading-tight">{sheet.away.team.name}</span>
         </div>
       </div>
     </div>
