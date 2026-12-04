@@ -103,7 +103,30 @@ Mot de passe de tous les comptes de démonstration : `Lds2027-demo`.
 Pour voter : choisir un vote, saisir un numéro, puis lire le code reçu dans
 <http://localhost:8090>. Pour un billet : payer dans le simulateur à la même adresse.
 
-## 6. Ajouter les blasons, le logo et les vrais joueurs
+## 6. Préparer une démonstration (comme sur la présentation)
+
+Une seule commande charge le logo de la Ligue, les blasons, les vrais joueurs (sans CNIB), joue
+trois journées (deux matchs laissés en direct), crée une billetterie avec des billets payés et
+scannés, et quatre votes du public. Elle prend moins d'une minute. Les scores, acheteurs et
+votants sont **fictifs** : la commande est refusée sur une plateforme en production.
+
+Placer `logo-lds.png`, `blasons.zip` et `joueurs-selections-regionales.csv` dans le dossier
+`lds-connect`, puis (cmd ou PowerShell) :
+
+```bat
+docker compose cp logo-lds.png api:/tmp/demo-logo
+docker compose cp blasons.zip api:/tmp/demo-blasons.zip
+docker compose cp joueurs-selections-regionales.csv api:/tmp/demo-joueurs.csv
+docker compose exec api python -m lds_api.cli prepare-demo --logo /tmp/demo-logo --blasons /tmp/demo-blasons.zip --joueurs /tmp/demo-joueurs.csv
+```
+
+Mac et Linux : `make demo LOGO=logo-lds.png BLASONS=blasons.zip JOUEURS=joueurs-selections-regionales.csv`.
+
+Pour repartir d'une plateforme vierge avant une nouvelle démonstration : `docker compose down -v`,
+puis reprendre à l'étape 4. Avant de présenter, ouvrir une fois chaque page : en mode
+développement, la première visite d'une page prend quelques secondes.
+
+## 6 bis. Ajouter seulement les blasons, le logo ou les vrais joueurs
 
 Ces fichiers ne sont **pas** dans le dépôt (dépôt public) : on les garde à part, par exemple
 dans un dossier `pieces` à côté du code.
