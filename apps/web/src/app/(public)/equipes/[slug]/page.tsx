@@ -195,17 +195,18 @@ async function Team({ params }: { params: PageProps<"/equipes/[slug]">["params"]
               </h3>
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {players.map((p) => (
-                  <li key={p.person_id}>
-                    <Link
-                      href={`/joueurs/${p.person_id}`}
-                      className="group flex h-full flex-col items-center gap-1 rounded-2xl border border-line bg-surface px-2 pb-3 pt-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                    >
-                      <Shirt number={p.shirt_number} color={team.primary_color} trim={ink} className="h-14 w-14" />
-                      <span className="mt-1 line-clamp-1 font-bold group-hover:underline">{p.display_name}</span>
-                      <span className="text-xs text-subtle">
-                        {POSITION_LABEL[pos]} · {p.age} ans
-                      </span>
+                  <li
+                    key={p.person_id}
+                    className="group relative flex h-full flex-col items-center gap-1 rounded-2xl border border-line bg-surface px-2 pb-3 pt-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <Shirt number={p.shirt_number} color={team.primary_color} trim={ink} className="h-14 w-14" />
+                    {/* Le lien ne porte que le nom ; son pseudo-élément rend toute la carte cliquable */}
+                    <Link href={`/joueurs/${p.person_id}`} className="mt-1 line-clamp-1 font-bold after:absolute after:inset-0 after:rounded-2xl group-hover:underline">
+                      {p.display_name}
                     </Link>
+                    <span className="text-xs text-subtle">
+                      {POSITION_LABEL[pos]} · {p.age} ans
+                    </span>
                   </li>
                 ))}
               </ul>
