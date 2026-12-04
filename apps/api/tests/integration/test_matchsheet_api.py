@@ -200,6 +200,15 @@ def test_delegate_match_list(client, as_delegate, seeded):
     assert r.json()[0]["sheet_status"] is None
 
 
+def test_delegate_list_keeps_live_match_whatever_its_date(client, db, as_delegate, seeded):
+    last = select(Match).where(Match.phase == MatchPhase.GROUP).order_by(Match.kickoff_at.desc())
+    m = db.scalar(last)
+    m.status = MatchStatus.LIVE
+    db.flush()
+    r = client.get("/api/v1/delegate/matches", params={"days": 1}, headers=as_delegate)
+    assert str(m.id) in [x["id"] for x in r.json()]
+
+
 def test_knockout_draw_requires_penalties(client, db, as_admin, seeded):
     qf = db.scalar(select(Match).where(Match.bracket_slot == "QF1"))
     group = db.scalar(select(Match).where(Match.phase == MatchPhase.GROUP))
