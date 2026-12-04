@@ -58,26 +58,40 @@ export function VoteWidget({ ballot }: { ballot: BallotOut }) {
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-line bg-surface p-4" aria-label="Voter">
+    <section className="space-y-5 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6" aria-label="Voter">
       <fieldset disabled={!!sent} className="space-y-2">
-        <legend className="font-semibold">
+        <legend className="mb-3 text-lg font-black text-heading">
           1. {multi ? `Choisissez jusqu'à ${ballot.max_choices} propositions` : "Choisissez votre favori"}
           {multi && <span className="ml-2 text-sm font-normal text-subtle">({choices.length}/{ballot.max_choices})</span>}
         </legend>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {ballot.options.map((o) => {
             const on = choices.includes(o.id);
             return (
               <li key={o.id}>
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 ${on ? "border-lds-green bg-qualify" : "border-line"}`}
+                  className={`relative flex h-full cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 p-4 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lds-gold ${
+                    on ? "border-lds-green bg-qualify shadow-md" : "border-line bg-surface hover:border-lds-green/50"
+                  }`}
                 >
-                  <input type={multi ? "checkbox" : "radio"} name="choice" checked={on} onChange={() => toggle(o.id)} className="h-4 w-4" />
-                  {o.team && <TeamBadge team={o.team} size="sm" />}
-                  <span className="flex-1">
-                    <span className="block font-medium">{o.label}</span>
-                    {o.team && <span className="text-xs text-subtle">{o.team.name}</span>}
+                  <input type={multi ? "checkbox" : "radio"} name="choice" checked={on} onChange={() => toggle(o.id)} className="sr-only" />
+                  <span
+                    aria-hidden
+                    className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-black ${
+                      on ? "bg-lds-green text-white" : "border-2 border-line"
+                    }`}
+                  >
+                    {on ? "✓" : ""}
                   </span>
+                  {o.team ? (
+                    <TeamBadge team={o.team} size="lg" />
+                  ) : (
+                    <span aria-hidden className="flex h-14 w-14 items-center justify-center rounded-full bg-soft text-2xl">
+                      ★
+                    </span>
+                  )}
+                  <span className="block font-black leading-tight">{o.label}</span>
+                  {o.team && <span className="text-xs text-subtle">{o.team.name}</span>}
                 </label>
               </li>
             );
@@ -94,7 +108,7 @@ export function VoteWidget({ ballot }: { ballot: BallotOut }) {
             run(async () => setSent(await post<CodeSent>(`/ballots/${ballot.id}/code`, { phone, choices })));
           }}
         >
-          <label className="block font-semibold" htmlFor="phone">
+          <label className="block text-lg font-black text-heading" htmlFor="phone">
             2. Votre numéro de téléphone
           </label>
           <div className="flex gap-2">
@@ -107,9 +121,9 @@ export function VoteWidget({ ballot }: { ballot: BallotOut }) {
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded border border-line px-3 py-2"
+              className="w-full rounded-full border border-line bg-canvas px-4 py-2"
             />
-            <button type="submit" disabled={busy} className="whitespace-nowrap rounded bg-lds-green px-4 py-2 font-semibold text-white disabled:opacity-60">
+            <button type="submit" disabled={busy} className="whitespace-nowrap rounded-full bg-lds-red px-5 py-2 font-bold text-white shadow hover:bg-red-700 disabled:opacity-60">
               Recevoir mon code
             </button>
           </div>
@@ -130,7 +144,7 @@ export function VoteWidget({ ballot }: { ballot: BallotOut }) {
             });
           }}
         >
-          <label className="block font-semibold" htmlFor="code">
+          <label className="block text-lg font-black text-heading" htmlFor="code">
             3. Code reçu par SMS au {sent.phone_hint}
           </label>
           <div className="flex gap-2">
@@ -145,7 +159,7 @@ export function VoteWidget({ ballot }: { ballot: BallotOut }) {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               className="w-40 rounded border border-line px-3 py-2 text-center font-mono text-lg tracking-widest"
             />
-            <button type="submit" disabled={busy} className="rounded bg-lds-green px-4 py-2 font-semibold text-white disabled:opacity-60">
+            <button type="submit" disabled={busy} className="rounded-full bg-lds-red px-5 py-2 font-bold text-white shadow hover:bg-red-700 disabled:opacity-60">
               Valider mon vote
             </button>
           </div>
