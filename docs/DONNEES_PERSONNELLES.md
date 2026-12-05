@@ -42,6 +42,9 @@ La compétition admet des joueurs dès 16 ans. Mesures appliquées :
   le numéro de maillot et l'**âge en années**. Jamais la date de naissance complète, le lieu de
   naissance, le prénom complet, la CNIB, le téléphone ni la photo.
   Un test automatisé vérifie que ces champs ne figurent pas dans la réponse publique.
+- **Date de naissance inconnue** (communiqué incomplet) : le joueur figure dans l'effectif sans
+  âge affiché, il est **traité comme mineur** (autorisation parentale exigée pour sa photo) et sa
+  licence est refusée tant que la date n'est pas saisie.
 - **QR des licences** : nom, équipe, numéro, validité ; ni date de naissance ni CNIB (le
   contenu d'un QR est lisible par toute personne qui le scanne).
 - **Autorisation parentale** : sa date est enregistrée sur la fiche ; elle est **exigée avant

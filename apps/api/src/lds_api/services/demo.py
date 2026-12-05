@@ -128,8 +128,18 @@ class Demo:
         return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
     @staticmethod
-    def _lineup(side: dict) -> list[dict]:
-        cands = [x for x in side["candidates"] if x["licence_ok"] and not x["is_suspended"]]
+    def _available(side: dict) -> list[dict]:
+        return [x for x in side["candidates"] if x["licence_ok"] and not x["is_suspended"]]
+
+    @classmethod
+    def _can_field(cls, side: dict) -> bool:
+        """Onze licenciés dont un gardien : sinon (dates de naissance à compléter), pas de match."""
+        cands = cls._available(side)
+        return len(cands) >= 11 and any(x["position"] == "GK" for x in cands)
+
+    @classmethod
+    def _lineup(cls, side: dict) -> list[dict]:
+        cands = cls._available(side)
         gks = sorted((x for x in cands if x["position"] == "GK"), key=lambda x: not x["is_local"])
         gk = gks[0]
         loc = [x for x in cands if x["is_local"] and x is not gk and x["position"] != "GK"]
@@ -163,12 +173,19 @@ class Demo:
             for p in ("A", "B")
             for m in self.c.get("/matches", params={"pool": p, "round": r}).json()
         ]
-        played = 0
-        for i, m in enumerate(matches):
-            url = f"/matches/{m['id']}/sheet"
-            sheet = self.c.get(url, headers=h).json()
+        played, todo, blocked = 0, [], set()
+        for m in matches:
+            sheet = self.c.get(f"/matches/{m['id']}/sheet", headers=h).json()
             if sheet["status"] != "draft":
                 continue
+            sides = (sheet["home"], sheet["away"])
+            unable = [x["team"]["name"] for x in sides if not self._can_field(x)]
+            if unable:
+                blocked.update(unable)  # le match reste à jouer, comme dans la réalité
+                continue
+            todo.append((m, sheet))
+        for i, (m, sheet) in enumerate(todo):
+            url = f"/matches/{m['id']}/sheet"
             for side in ("home", "away"):
                 team_id = sheet[side]["team"]["id"]
                 r = self.c.put(
@@ -216,10 +233,15 @@ class Demo:
                         },
                     )
             played += 1
-            if i >= len(matches) - live:
+            if i >= len(todo) - live:
                 continue  # laissé « en direct »
             self.c.post(f"{url}/validate", headers=h).raise_for_status()
         self.log(f"Matchs : {played} joué(s) sur les journées {', '.join(map(str, rounds))}")
+        if blocked:
+            self.log(
+                "Matchs laissés à jouer, faute de onze licenciés (dates de naissance à "
+                f"compléter) : {', '.join(sorted(blocked))}"
+            )
 
     def ticketing(self) -> None:
         rng = self.rng
