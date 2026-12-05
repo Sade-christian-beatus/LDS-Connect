@@ -2339,7 +2339,7 @@ export interface components {
             /** Shirt Number */
             shirt_number: number | null;
             /** Age */
-            age: number;
+            age: number | null;
             /** Is Local */
             is_local: boolean;
             /** Licence Number */
@@ -2478,7 +2478,7 @@ export interface components {
             display_name: string;
             position: components["schemas"]["Position"];
             /** Age */
-            age: number;
+            age: number | null;
             /** Is Youth */
             is_youth: boolean;
             team: components["schemas"]["TeamRef"];
@@ -3097,11 +3097,8 @@ export interface components {
             last_name: string;
             /** Display Name */
             display_name?: string | null;
-            /**
-             * Birth Date
-             * Format: date
-             */
-            birth_date: string;
+            /** Birth Date */
+            birth_date?: string | null;
             /** Birth Place */
             birth_place?: string | null;
             /**
@@ -3260,7 +3257,7 @@ export interface components {
             display_name: string;
             position: components["schemas"]["Position"];
             /** Age */
-            age: number;
+            age?: number | null;
             /** Shirt Number */
             shirt_number: number | null;
         };
@@ -3275,7 +3272,7 @@ export interface components {
             display_name: string;
             position: components["schemas"]["Position"];
             /** Age */
-            age: number;
+            age: number | null;
             /** Shirt Number */
             shirt_number: number | null;
             team: components["schemas"]["TeamRef"];
@@ -3874,13 +3871,10 @@ export interface components {
             last_name: string;
             /** Display Name */
             display_name: string;
-            /**
-             * Birth Date
-             * Format: date
-             */
-            birth_date: string;
+            /** Birth Date */
+            birth_date: string | null;
             /** Age */
-            age: number;
+            age: number | null;
             /** Shirt Number */
             shirt_number: number | null;
             position?: components["schemas"]["Position"] | null;
@@ -3932,11 +3926,8 @@ export interface components {
             last_name: string;
             /** Display Name */
             display_name?: string | null;
-            /**
-             * Birth Date
-             * Format: date
-             */
-            birth_date: string;
+            /** Birth Date */
+            birth_date?: string | null;
             /** Birth Place */
             birth_place?: string | null;
             /**
@@ -4070,7 +4061,7 @@ export interface components {
             position: components["schemas"]["Position"];
             preferred_foot: components["schemas"]["Foot"] | null;
             /** Age */
-            age: number;
+            age: number | null;
             /** Is Youth */
             is_youth: boolean;
             /** Shirt Number */

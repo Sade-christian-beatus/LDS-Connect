@@ -229,7 +229,7 @@ function Talents() {
                       <Badge tone="blue">jeune</Badge>
                     </span>
                   )}
-                  {r.age}
+                  {r.age ?? "–"}
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums">{r.appearances}</td>
                 <td className="px-2 py-2 text-right tabular-nums text-stone-600">{r.minutes_played}</td>

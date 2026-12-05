@@ -8,7 +8,7 @@ import { MatchLogList, StatTiles } from "@/components/PlayerStats";
 import { RequireAuth } from "@/components/RequireAuth";
 import { TeamBadge } from "@/components/TeamBadge";
 import { useAuth } from "@/lib/auth";
-import { formatDateTime, POSITION_LABEL } from "@/lib/format";
+import { ageLabel, formatDateTime, POSITION_LABEL } from "@/lib/format";
 import type { TalentProfile } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
@@ -101,7 +101,7 @@ function Profile() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-lds-gold">
-            {POSITION_LABEL[p.position]} · {p.age} ans{p.preferred_foot ? ` · pied ${FOOT[p.preferred_foot] ?? p.preferred_foot}` : ""}
+            {[POSITION_LABEL[p.position], ageLabel(p.age, "âge à compléter")].join(" · ")}{p.preferred_foot ? ` · pied ${FOOT[p.preferred_foot] ?? p.preferred_foot}` : ""}
           </p>
           <h1 className="text-2xl font-black leading-tight sm:text-3xl">{p.full_name}</h1>
           <p className="flex items-center gap-2 text-sm text-white/90">

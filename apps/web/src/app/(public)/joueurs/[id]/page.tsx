@@ -3,7 +3,7 @@ import { SeasonName } from "@/components/SeasonFacts";
 import { Suspense } from "react";
 import { MatchLogList, StatTiles } from "@/components/PlayerStats";
 import { TeamBadge } from "@/components/TeamBadge";
-import { POSITION_LABEL } from "@/lib/format";
+import { ageLabel, POSITION_LABEL } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
 import type { PublicPlayerProfile } from "@/lib/types";
 
@@ -40,7 +40,7 @@ async function Player({ params }: { params: PageProps<"/joueurs/[id]">["params"]
           </span>
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-lds-gold">
-              {POSITION_LABEL[p.position]} · {p.age} ans
+              {[POSITION_LABEL[p.position], ageLabel(p.age)].filter(Boolean).join(" · ")}
             </p>
             <h1 className="truncate text-3xl font-black leading-tight sm:text-4xl">{p.display_name}</h1>
             <Link href={`/equipes/${p.team.slug}`} className="mt-1 inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:underline">
