@@ -1,5 +1,6 @@
-// Actualités de la Ligue, rédigées automatiquement à partir des données officielles : résultats
-// de chaque journée, votes du public, ouverture de la billetterie, course aux trophées.
+// Actualités de la Ligue : articles rédigés dans le back-office (communiqués, vie des clubs…)
+// et nouvelles tirées automatiquement des données officielles : résultats de chaque journée,
+// votes du public, ouverture de la billetterie, course aux trophées.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -8,7 +9,7 @@ import { SeasonName } from "@/components/SeasonFacts";
 import { TeamBadge } from "@/components/TeamBadge";
 import { formatDate, formatDateTime, formatFcfa } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
-import type { BallotOut, Match, MatchTickets, TrophyRace } from "@/lib/types";
+import type { BallotOut, Match, MatchTickets, NewsArticle, TrophyRace } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Actualités" };
 
@@ -22,6 +23,7 @@ type Item = {
   href: string;
   cta: string;
   teams?: Team[];
+  pinned?: boolean;
 };
 
 const TAGS = {
@@ -30,12 +32,31 @@ const TAGS = {
   vote: { label: "Vote du public", tone: "bg-violet-600 text-white" },
   billetterie: { label: "Billetterie", tone: "bg-lds-gold text-pitch" },
   trophees: { label: "Trophées", tone: "bg-sky-700 text-white" },
+  communique: { label: "Communiqué", tone: "bg-pitch text-white dark:bg-green-800" },
+  competition: { label: "Compétition", tone: "bg-lds-green text-white" },
+  clubs: { label: "Vie des clubs", tone: "bg-orange-600 text-white" },
+  partenaires: { label: "Partenaires", tone: "bg-stone-700 text-white" },
 } as const;
+
+/** Articles rédigés : le texte complet est sur la page de l'article. */
+function written(articles: NewsArticle[]): Item[] {
+  return articles.map((a) => ({
+    key: `news-${a.slug}`,
+    date: a.published_at,
+    tag: a.category,
+    title: a.title,
+    text: a.summary,
+    href: `/actualites/${a.slug}`,
+    cta: "Lire l'article",
+    teams: a.team ? [a.team] : undefined,
+    pinned: a.pinned,
+  }));
+}
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
-function build(matches: Match[], ballots: BallotOut[], tickets: MatchTickets[], race: TrophyRace): Item[] {
-  const items: Item[] = [];
+function build(articles: NewsArticle[], matches: Match[], ballots: BallotOut[], tickets: MatchTickets[], race: TrophyRace): Item[] {
+  const items: Item[] = written(articles);
   const now = new Date().toISOString();
 
   for (const m of matches.filter((x) => x.status === "live" && x.home && x.away)) {
@@ -138,15 +159,20 @@ function build(matches: Match[], ballots: BallotOut[], tickets: MatchTickets[], 
     });
   }
 
-  // Le direct d'abord, puis du plus récent au plus ancien
-  return items.sort((a, b) => Number(b.tag === "direct") - Number(a.tag === "direct") || b.date.localeCompare(a.date));
+  // Le direct d'abord, puis les articles à la une, puis du plus récent au plus ancien
+  return items.sort(
+    (a, b) =>
+      Number(b.tag === "direct") - Number(a.tag === "direct") ||
+      Number(!!b.pinned) - Number(!!a.pinned) ||
+      b.date.localeCompare(a.date),
+  );
 }
 
 export default function ActualitesPage() {
   return (
     <>
       <PageHeader kicker={<SeasonName />} title="Actualités">
-        Résultats, votes, billetterie et trophées : les nouvelles de la Ligue, tirées des données officielles.
+        Communiqués de la Ligue, résultats, votes, billetterie et trophées : toutes les nouvelles de la saison.
       </PageHeader>
       <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-soft" aria-label="Chargement des actualités…" />}>
         <News />
@@ -161,13 +187,14 @@ function Tag({ tag }: { tag: Item["tag"] }) {
 
 async function News() {
   const optional = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
-  const [matches, ballots, tickets, race] = await Promise.all([
+  const [articles, matches, ballots, tickets, race] = await Promise.all([
+    optional(apiGet<NewsArticle[]>("/news?limit=30"), []),
     apiGet<Match[]>("/matches"),
     optional(apiGet<BallotOut[]>("/ballots"), []),
     optional(apiGet<MatchTickets[]>("/tickets/matches"), []),
     optional(apiGet<TrophyRace>("/trophies"), { season: "", trophies: [] } as TrophyRace),
   ]);
-  const items = build(matches, ballots, tickets, race);
+  const items = build(articles, matches, ballots, tickets, race);
   if (!items.length) {
     return <p className="rounded-2xl border border-dashed border-line bg-surface p-6 text-center text-muted">Les premières nouvelles arriveront avec le coup d&apos;envoi de la saison.</p>;
   }

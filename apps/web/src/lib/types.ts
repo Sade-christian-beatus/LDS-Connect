@@ -86,3 +86,7 @@ export type Dashboard = S["DashboardOut"];
 export type TrophyRace = S["TrophyRace"];
 export type Trophy = S["Trophy"];
 export type Contender = S["Contender"];
+export type NewsArticle = S["NewsOut"];
+export type NewsAdmin = S["NewsAdminOut"];
+export type NewsInput = S["NewsIn"];
+export type NewsCategory = S["NewsIn"]["category"];

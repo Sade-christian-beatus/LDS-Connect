@@ -33,6 +33,7 @@ export function menuFor(user: User): Item[] {
   if (p.has("ticket:manage")) items.push({ href: "/admin/billetterie", label: "Billetterie", group: "Au stade" });
   if (p.has("accreditation:manage")) items.push({ href: "/admin/accreditations", label: "Accréditations", group: "Au stade" });
   if (p.has("vote:manage")) items.push({ href: "/admin/votes", label: "Votes", group: "Public" });
+  if (p.has("news:manage")) items.push({ href: "/admin/actualites", label: "Actualités", group: "Public" });
   if (p.has("audit:read")) items.push({ href: "/admin/journal", label: "Journal", group: "Administration" });
   if (p.has("user:manage")) items.push({ href: "/admin/comptes", label: "Comptes", group: "Administration" });
   if (p.has("brand:manage")) items.push({ href: "/admin/identite", label: "Identité", group: "Administration" });

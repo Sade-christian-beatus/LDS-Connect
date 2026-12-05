@@ -30,6 +30,7 @@ remplace pas un avis juridique.
 | Traces | journal d'audit (auteur, action, date, adresse IP) | officiels | administration |
 | Votes du public | numéro de téléphone du votant : **chiffré** dans le défi SMS uniquement ; les votes ne portent que son empreinte HMAC ; adresse IP et navigateur sous forme d'empreintes | public | administration (empreintes seulement, jamais le numéro) |
 | Billetterie | nom et numéro de l'acheteur : nom en clair (affiché sur ses billets), numéro **chiffré** + empreinte ; **le QR des billets ne contient ni nom ni numéro** | public | administration (numéro masqué : « +226 •• •• 34 56 ») |
+| Actualités | textes rédigés par la Ligue et compte de leur auteur ; **un joueur mineur n'y est cité que par son nom d'usage, son poste, son équipe et son âge** (règle de rédaction) ; création, modification et suppression journalisées | officiels (auteurs) | public (articles publiés), administration de la compétition (brouillons) |
 | Accréditations | nom, organisation, catégorie, zones (inscrits dans le QR signé, contrôlés avec une pièce d'identité) | non | administration |
 
 Aucune pièce d'identité numérisée n'est stockée à ce stade.

@@ -138,3 +138,20 @@ export function remaining(iso: string) {
   if (h < 48) return `Se termine dans ${h} h`;
   return `Se termine dans ${Math.floor(h / 24)} jours`;
 }
+
+/** Rubriques des actualités rédigées par la Ligue. */
+export const NEWS_CATEGORY_LABEL: Record<string, string> = {
+  communique: "Communiqué",
+  competition: "Compétition",
+  clubs: "Vie des clubs",
+  billetterie: "Billetterie",
+  partenaires: "Partenaires",
+};
+
+/** Texte brut découpé en paragraphes (séparés par une ligne vide). */
+export function paragraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}

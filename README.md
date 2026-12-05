@@ -76,6 +76,11 @@ du Burkina et des blasons dessinés aux couleurs et initiales de chaque équipe 
 - **Classements** automatiques, critères de départage paramétrables par saison.
 - **Site public** : accueil avec scores en direct, calendrier, résultats, classements, pages
   équipes (données des joueurs limitées : la compétition compte des mineurs).
+- **Actualités** (`/actualites`) : articles rédigés dans le back-office (`/admin/actualites` :
+  communiqués, compétition, vie des clubs, billetterie, partenaires ; brouillon, publication
+  programmée, mise à la une, équipe concernée) mêlés aux nouvelles tirées des données
+  (résultats, votes, billetterie, trophées) ; page par article ; actualités du club dans
+  « Mon équipe ».
 - **Votes du public** (`/votes`, phase 2) : homme du match, but du mois, joueur et
   entraîneur de la saison, onze idéal, trophées spéciaux. Un vote par numéro, confirmé
   par code SMS ; votes en masse mis de côté pour examen ; résultats en continu ou à date

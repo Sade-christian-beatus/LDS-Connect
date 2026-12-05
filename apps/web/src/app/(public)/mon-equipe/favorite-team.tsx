@@ -6,10 +6,10 @@ import { Countdown } from "@/components/Countdown";
 import { MatchCard } from "@/components/MatchCard";
 import { TeamBadge } from "@/components/TeamBadge";
 import { setFavorite, useFavorite } from "@/lib/favorite";
-import { formatDate, formatTime } from "@/lib/format";
-import type { Match, PoolStandings, PublicTeam } from "@/lib/types";
+import { formatDate, formatTime, NEWS_CATEGORY_LABEL } from "@/lib/format";
+import type { Match, NewsArticle, PoolStandings, PublicTeam } from "@/lib/types";
 
-type Data = { matches: Match[]; standings: PoolStandings[] };
+type Data = { matches: Match[]; standings: PoolStandings[]; news: NewsArticle[] };
 
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(`/api/v1${path}`);
@@ -62,8 +62,12 @@ function Dashboard({ team, onChange }: { team: PublicTeam; onChange: () => void 
   const [error, setError] = useState(false);
   useEffect(() => {
     let on = true;
-    Promise.all([get<Match[]>(`/matches?team=${encodeURIComponent(team.slug)}`), get<PoolStandings[]>("/standings")])
-      .then(([matches, standings]) => on && setData({ matches, standings }))
+    Promise.all([
+      get<Match[]>(`/matches?team=${encodeURIComponent(team.slug)}`),
+      get<PoolStandings[]>("/standings"),
+      get<NewsArticle[]>(`/news?team=${encodeURIComponent(team.slug)}&limit=3`).catch(() => []),
+    ])
+      .then(([matches, standings, news]) => on && setData({ matches, standings, news }))
       .catch(() => on && setError(true));
     return () => {
       on = false;
@@ -167,6 +171,28 @@ function Dashboard({ team, onChange }: { team: PublicTeam; onChange: () => void 
               <p className="rounded-2xl border border-dashed border-line bg-surface p-5 text-center text-muted">Pas encore de match joué.</p>
             )}
           </section>
+          {data.news.length > 0 && (
+            <section aria-labelledby="club-news" className="space-y-3 lg:col-span-2">
+              <h2 id="club-news" className="text-xl font-black text-heading">
+                Actualités du club
+              </h2>
+              <ul className="grid gap-3 sm:grid-cols-3">
+                {data.news.map((n) => (
+                  <li key={n.slug} className="relative rounded-2xl border border-line bg-surface p-4 shadow-sm hover:shadow-md">
+                    <p className="text-xs text-subtle">
+                      {NEWS_CATEGORY_LABEL[n.category]} · {formatDate(n.published_at)}
+                    </p>
+                    <h3 className="mt-1 font-bold leading-snug text-heading">
+                      <Link href={`/actualites/${n.slug}`} className="after:absolute after:inset-0 hover:underline">
+                        {n.title}
+                      </Link>
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted">{n.summary}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
     </div>
