@@ -67,7 +67,10 @@ test("la lecture s'arrête quand on change de page", async ({ page }) => {
   await page.evaluate(() => ((window as unknown as { __hold: boolean }).__hold = true));
   await page.getByRole("button", { name: "Écouter la page" }).click();
   await expect(page.getByRole("toolbar", { name: "Lecture à voix haute" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Classements" }).click();
+  // Les classements sont dans le sous-menu « Compétition »
+  const nav = page.getByRole("navigation", { name: "Navigation principale" });
+  await nav.getByRole("button", { name: "Compétition" }).click();
+  await nav.getByRole("link", { name: /^Classements/ }).click();
   await expect(page).toHaveURL(/\/classements$/);
   await expect(page.getByRole("toolbar", { name: "Lecture à voix haute" })).toBeHidden();
 });
