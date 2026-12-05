@@ -36,7 +36,8 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lds}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lds}
+      # Compte restreint : l'API ne peut ni changer la structure ni effacer le journal d'audit
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-lds_app}:${APP_DB_PASSWORD:-}@postgres:5432/${POSTGRES_DB:-lds}
       REDIS_URL: redis://redis:6379/0
     depends_on:
       postgres: { condition: service_healthy }
@@ -45,6 +46,19 @@ services:
       - storage:/app/var/storage
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
+
+  # Migrations de la base, avec le compte propriétaire (absent du conteneur de l'API) :
+  #   docker compose -f docker-compose.yml run --rm migrate
+  # Crée aussi le compte restreint de l'application et remet ses droits à jour.
+  migrate:
+    build: ./apps/api
+    profiles: ["outils"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lds}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lds}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
 
   web:
     build:
