@@ -55,11 +55,6 @@ export function MatchHero({ match, children, compact = false }: { match: Match; 
         )}
         {children && <div className="mt-4">{children}</div>}
       </div>
-      <div aria-hidden className="flex h-1.5">
-        <span className="flex-1 bg-lds-red" />
-        <span className="flex-1 bg-yellow-400" />
-        <span className="flex-1 bg-lds-green" />
-      </div>
     </div>
   );
 }

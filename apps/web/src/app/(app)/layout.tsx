@@ -9,11 +9,6 @@ export const metadata: Metadata = { title: "Espace officiels", robots: { index: 
 function HeaderShell() {
   return (
     <header className="sticky top-0 z-30 bg-pitch text-white shadow print:hidden">
-      <div aria-hidden className="flex h-1">
-        <span className="flex-1 bg-lds-red" />
-        <span className="flex-1 bg-lds-gold" />
-        <span className="flex-1 bg-lds-green" />
-      </div>
       <div className="px-4 py-2.5 text-sm font-black">LDS · Officiels</div>
     </header>
   );

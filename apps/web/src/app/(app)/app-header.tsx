@@ -70,11 +70,6 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-30 bg-pitch text-white shadow print:hidden">
-        <div aria-hidden className="flex h-1">
-          <span className="flex-1 bg-lds-red" />
-          <span className="flex-1 bg-lds-gold" />
-          <span className="flex-1 bg-lds-green" />
-        </div>
         <div className="flex items-center justify-between gap-2 px-3 py-2 text-[13px] sm:px-4 sm:text-sm">
           <Link href={user ? landingFor(user) : "/"} className="flex items-center gap-2 font-black tracking-tight">
             <BrandLogo logoUrl={logo} size="sm" alt="" />
