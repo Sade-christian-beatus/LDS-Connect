@@ -5,7 +5,8 @@ import { goalSpeech } from "@/lib/a11y";
 import type { Match } from "@/lib/types";
 import { MatchCard } from "./MatchCard";
 
-export function LiveScores({ initial }: { initial: Match[] }) {
+/** `empty` : affiché quand aucun match n'est en cours (page « Matchs en direct »). */
+export function LiveScores({ initial, empty }: { initial: Match[]; empty?: React.ReactNode }) {
   const [matches, setMatches] = useState<Record<string, Match>>(() =>
     Object.fromEntries(initial.map((m) => [m.id, m])),
   );
@@ -38,7 +39,7 @@ export function LiveScores({ initial }: { initial: Match[] }) {
       <p role="status" className="sr-only">
         {announce}
       </p>
-      {live.length > 0 && <LiveList live={live} />}
+      {live.length > 0 ? <LiveList live={live} /> : empty}
     </>
   );
 }
