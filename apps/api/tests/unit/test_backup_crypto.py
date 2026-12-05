@@ -42,7 +42,8 @@ def test_round_trip(keys, size):
     pub, key = keys
     data = os.urandom(size)
     blob = _seal(data, pub)
-    assert data[:64] not in blob or size == 0
+    if size >= 16:  # un octet isolé peut apparaître par hasard dans le chiffré
+        assert data[:64] not in blob
     assert _open(blob, key) == data
 
 
