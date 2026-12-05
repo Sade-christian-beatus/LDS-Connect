@@ -7,6 +7,7 @@ import { MatchCard } from "@/components/MatchCard";
 import { SectionTitle } from "@/components/SectionTitle";
 import { readable, Shirt } from "@/components/Shirt";
 import { TeamBadge } from "@/components/TeamBadge";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { formSpeech } from "@/lib/a11y";
 import { ageLabel, formatDate, formatTime, initials, POSITION_LABEL, STAFF_LABEL } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
@@ -64,6 +65,9 @@ async function Team({ params }: { params: PageProps<"/equipes/[slug]">["params"]
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">Région {team.region.name}</p>
                 <h1 className="text-3xl font-black leading-tight sm:text-5xl">{team.name}</h1>
+                <div className="mt-3">
+                  <FavoriteButton slug={team.slug} name={team.name} />
+                </div>
                 {row && (
                   <div className="mt-2 flex items-center gap-2">
                     <span className="sr-only">Forme : {formSpeech(row.form) || "aucun match"}</span>
