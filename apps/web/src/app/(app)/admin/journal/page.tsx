@@ -1,10 +1,10 @@
 "use client";
-// Consultation du journal d'audit (en ajout seul côté base).
+// Consultation du journal d'audit (en ajout seul côté base, empreintes chaînées vérifiables).
 import { useState } from "react";
 import { Button, Field, inputClass } from "@/components/admin/ui";
 import { RequireAuth } from "@/components/RequireAuth";
 import { useAuth } from "@/lib/auth";
-import type { AuditEntry } from "@/lib/types";
+import type { AuditChainReport, AuditEntry } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 const ENTITY_LABEL: Record<string, string> = {
@@ -75,8 +75,10 @@ function Journal() {
     <div className="space-y-4">
       <h1 className="text-2xl font-black tracking-tight text-pitch">Journal d&apos;audit</h1>
       <p className="text-sm text-stone-600">
-        Qui a fait quoi, et quand. Le journal ne peut être ni modifié ni effacé, même par un administrateur de la base.
+        Qui a fait quoi, et quand. Le journal ne peut être ni modifié ni effacé par l&apos;application. Chaque entrée porte
+        l&apos;empreinte de la précédente : une altération, même par un administrateur de la base, est détectée.
       </p>
+      <Integrity />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Type d'élément">
           <select className={inputClass} value={filters.entity_type} onChange={(e) => setFilters({ ...filters, entity_type: e.target.value })}>
@@ -104,7 +106,8 @@ function Journal() {
         <table className="w-full text-sm">
           <thead className="bg-stone-100 text-left text-xs uppercase text-stone-600">
             <tr>
-              <th className="px-3 py-2">Date</th>
+              <th className="px-3 py-2">N°</th>
+              <th className="px-2 py-2">Date</th>
               <th className="px-2 py-2">Auteur</th>
               <th className="px-2 py-2">Action</th>
               <th className="px-2 py-2">Élément</th>
@@ -114,7 +117,8 @@ function Journal() {
           <tbody>
             {entries.map((e) => (
               <tr key={e.id} className="border-t border-stone-100 align-top">
-                <td className="whitespace-nowrap px-3 py-1.5 tabular-nums">{new Date(e.at).toLocaleString("fr-FR")}</td>
+                <td className="px-3 py-1.5 tabular-nums text-stone-500">{e.seq}</td>
+                <td className="whitespace-nowrap px-2 py-1.5 tabular-nums">{new Date(e.at).toLocaleString("fr-FR")}</td>
                 <td className="px-2 py-1.5">
                   {e.actor_label}
                   {e.ip_address && <span className="block text-[11px] text-stone-500">{e.ip_address}</span>}
@@ -143,5 +147,42 @@ function Journal() {
         </Button>
       )}
     </div>
+  );
+}
+
+/** Vérification des empreintes : intact, ou entrées altérées. L'ancre est à noter hors du serveur. */
+function Integrity() {
+  const { data, error, reload, loading } = useApi<AuditChainReport>("/admin/audit/verification");
+  if (error) return <p className="text-lds-red">Vérification impossible : {error}</p>;
+  if (!data) return <p className="text-sm text-stone-500">Vérification de l&apos;intégrité du journal…</p>;
+  const ok = data.intact;
+  return (
+    <section
+      aria-labelledby="integrite"
+      className={`rounded-lg border p-4 ${ok ? "border-green-200 bg-green-50" : "border-red-300 bg-red-50"}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="integrite" className={`font-bold ${ok ? "text-green-900" : "text-lds-red"}`}>
+          {ok ? `✓ Journal intact : ${data.entries.toLocaleString("fr-FR")} entrée(s) vérifiée(s)` : "⚠ Journal altéré"}
+        </h2>
+        <Button variant="secondary" onClick={reload} disabled={loading}>
+          Vérifier à nouveau
+        </Button>
+      </div>
+      {!ok && (
+        <ul className="mt-2 list-disc pl-5 text-sm text-red-900">
+          {data.problems.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
+      {data.last_hash && (
+        <p className="mt-2 text-xs text-stone-600">
+          Ancre à conserver hors du serveur (elle révèle aussi la suppression des dernières entrées) : entrée {data.last_seq},
+          empreinte <span className="break-all font-mono">{data.last_hash}</span>. Vérifié le{" "}
+          {new Date(data.checked_at).toLocaleString("fr-FR")}.
+        </p>
+      )}
+    </section>
   );
 }

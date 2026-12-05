@@ -37,6 +37,7 @@ export type StaffUpdate = S["StaffUpdate"];
 export type SensitiveData = S["SensitiveData"];
 export type LicenceOut = S["LicenceOut"];
 export type AuditEntry = S["AuditEntry"];
+export type AuditChainReport = S["AuditChainReport"];
 export type Venue = S["VenueOut"];
 export type GenerateFixturesIn = S["GenerateFixturesIn"];
 export type Position = S["PlayerCreate"]["position"];

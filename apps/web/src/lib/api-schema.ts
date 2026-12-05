@@ -268,6 +268,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/audit/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Verification
+         * @description Recalcule les empreintes du journal : intact, ou liste des entrées altérées.
+         */
+        get: operations["audit_verification_api_v1_admin_audit_verification_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/teams/{team_id}": {
         parameters: {
             query?: never;
@@ -2110,6 +2130,27 @@ export interface components {
             /** User Id */
             user_id: string | null;
         };
+        /**
+         * AuditChainReport
+         * @description Vérification des empreintes chaînées du journal.
+         */
+        AuditChainReport: {
+            /** Intact */
+            intact: boolean;
+            /** Entries */
+            entries: number;
+            /** Last Seq */
+            last_seq: number | null;
+            /** Last Hash */
+            last_hash: string | null;
+            /** Problems */
+            problems: string[];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Id */
@@ -2133,6 +2174,10 @@ export interface components {
             } | null;
             /** Ip Address */
             ip_address: string | null;
+            /** Seq */
+            seq: number;
+            /** Row Hash */
+            row_hash: string;
         };
         /** BallotAdminOut */
         BallotAdminOut: {
@@ -4964,6 +5009,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_verification_api_v1_admin_audit_verification_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditChainReport"];
                 };
             };
         };
