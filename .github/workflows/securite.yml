@@ -1,0 +1,90 @@
+name: Sécurité
+
+# Contrôles de sécurité à chaque modification du code, et chaque semaine (de nouvelles failles
+# sont publiées sans que le code change). Un problème grave fait échouer le contrôle : rendu
+# obligatoire dans la règle de protection de la branche main, il bloque la fusion.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1" # lundi 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependances:
+    name: Dépendances vulnérables
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: API (Python) — toute faille connue bloque
+        working-directory: apps/api
+        run: |
+          uv export --frozen --format requirements-txt --no-emit-project > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --requirement "$RUNNER_TEMP/requirements.txt" --require-hashes --disable-pip \
+            --progress-spinner off --desc on
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Site (JavaScript) — faille grave ou critique dans le code livré
+        working-directory: apps/web
+        run: pnpm audit --prod --audit-level high
+
+  secrets:
+    name: Secrets oubliés
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tout l'historique : un secret effacé reste dans les anciens commits
+      - name: Recherche de clés, mots de passe et jetons (gitleaks, règles dans .gitleaks.toml)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+
+  analyse:
+    name: Analyse du code (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # résultats visibles dans l'onglet Security du dépôt
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - "**/tests/**"
+              - "**/e2e/**"
+              - apps/web/src/lib/api-schema.ts
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
+          output: sarif
+      - name: Bloquer sur une alerte grave (sévérité ≥ 7, « high » ou « critical »)
+        run: python3 .github/scripts/codeql_gate.py sarif

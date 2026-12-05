@@ -1,0 +1,18 @@
+# Recherche de secrets (sécurité C) : règles par défaut de gitleaks, plus les valeurs de
+# développement documentées, publiques par construction (jamais utilisées en production :
+# l'API refuse de démarrer avec elles, voir docs/DEPLOIEMENT.md).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valeurs de développement et fichiers générés"
+regexes = [
+  '''lds-dev-password''',
+  '''Lds2027-demo''',
+  '''secret-de-test-partage-avec-l-agregateur''',
+]
+paths = [
+  '''apps/web/pnpm-lock\.yaml''',
+  '''apps/api/uv\.lock''',
+  '''apps/web/src/lib/api-schema\.ts''',
+]

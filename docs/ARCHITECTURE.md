@@ -137,3 +137,29 @@ licences, contrôle d'accès hors ligne) reste à développer.
 
 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute lint, tests et build, puis le
 parcours de bout en bout sur une pile complète.
+
+### Contrôles de sécurité
+
+`.github/workflows/securite.yml` tourne à chaque modification proposée, à chaque fusion dans
+`main` et chaque lundi (de nouvelles failles sont publiées sans que le code change) :
+
+| Contrôle | Outil | Bloque quand |
+|---|---|---|
+| Dépendances vulnérables de l'API | `pip-audit` (base de failles PyPI/OSV), sur `uv.lock` | une faille connue touche une version utilisée |
+| Dépendances vulnérables du site | `pnpm audit --prod` | une faille grave ou critique touche le code livré aux visiteurs |
+| Secrets oubliés | gitleaks, sur tout l'historique Git (`.gitleaks.toml`) | une clé, un mot de passe ou un jeton apparaît dans un commit |
+| Analyse du code | CodeQL (requêtes `security-extended`), Python et TypeScript | une alerte de gravité ≥ 7 (high, critical) ; les autres restent visibles dans l'onglet Security |
+
+S'y ajoutent, dans la CI principale, les règles de sécurité de `ruff` (famille `S`, équivalent
+de Bandit) sur l'API.
+
+**Pour que ces contrôles bloquent vraiment la fusion**, le propriétaire du dépôt les rend
+obligatoires une fois : *Settings → Branches → Add branch ruleset* (ou *Branch protection
+rule*) sur `main`, cocher *Require status checks to pass*, puis ajouter les contrôles
+« Dépendances vulnérables », « Secrets oubliés », « Analyse du code (CodeQL) (python) »,
+« Analyse du code (CodeQL) (javascript-typescript) », ainsi que ceux de la CI principale.
+
+En cas d'alerte : mettre à jour la dépendance (`uv lock --upgrade-package …`,
+`pnpm update …`) ; pour un secret, le **révoquer et le remplacer** d'abord (l'effacer du code
+ne suffit pas, il reste dans l'historique), puis corriger le code ; pour une alerte CodeQL
+qui s'avère sans danger, la fermer dans l'onglet Security en justifiant le choix.
