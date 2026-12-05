@@ -38,6 +38,7 @@ class Perm(StrEnum):
     ACCESS_SCAN = "access:scan"  # contrôle des billets et accréditations à l'entrée
     ACCREDITATION_MANAGE = "accreditation:manage"  # presse, officiels, partenaires…
     BRAND_MANAGE = "brand:manage"  # logo de la Ligue (identité visuelle)
+    NEWS_MANAGE = "news:manage"  # rédiger et publier les actualités
     # Talents
     TALENT_NOTES = "talent:notes"  # liste de suivi et notes d'observation (internes)
 
@@ -66,6 +67,7 @@ ROLE_PERMISSIONS: dict[RoleCode, frozenset[Perm]] = {
             Perm.ACCESS_SCAN,
             Perm.ACCREDITATION_MANAGE,
             Perm.TALENT_NOTES,
+            Perm.NEWS_MANAGE,
         }
     ),
     # Limité à son équipe (voir ensure_team_scope)

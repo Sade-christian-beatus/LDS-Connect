@@ -5,6 +5,7 @@ from lds_api.models.auth import RefreshToken, Role, User, user_roles
 from lds_api.models.discipline import Suspension
 from lds_api.models.fixtures import Match, Venue
 from lds_api.models.matchsheet import LineupEntry, MatchEvent, MatchSheet
+from lds_api.models.news import NewsArticle
 from lds_api.models.registry import (
     CompetitionRules,
     Licence,
@@ -34,6 +35,7 @@ __all__ = [
     "Match",
     "MatchEvent",
     "MatchSheet",
+    "NewsArticle",
     "Order",
     "OtpChallenge",
     "Person",
