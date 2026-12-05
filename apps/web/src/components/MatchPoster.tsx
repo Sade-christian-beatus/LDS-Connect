@@ -19,6 +19,10 @@ export function MatchPoster({ item, featured = false }: { item: MatchTickets; fe
   const min = onSale.length ? Math.min(...onSale.map((t) => t.price_fcfa)) : null;
   const stage = m.phase === "group" ? `Poule ${m.pool_code} · Journée ${m.round_number}` : PHASE_LABEL[m.phase];
   const tile = featured ? "xl" : "lg";
+  // Places restantes sur les catégories en vente : jauge, et alerte sous 15 %
+  const quota = onSale.reduce((n, t) => n + (t.quota ?? 0), 0);
+  const left = onSale.reduce((n, t) => n + (t.remaining ?? 0), 0);
+  const almost = quota > 0 && left / quota < 0.15;
   return (
     <Link
       href={`/billetterie/${m.id}`}
@@ -46,6 +50,17 @@ export function MatchPoster({ item, featured = false }: { item: MatchTickets; fe
             <p className="mt-1 text-xs text-green-100/80">{m.venue ? m.venue.city : "Stade à confirmer"}</p>
           </div>
         </div>
+        {quota > 0 && (
+          <div className="mx-auto mt-5 max-w-md">
+            <div className="flex justify-between text-xs text-green-50/80">
+              <span>{left.toLocaleString("fr-FR")} places restantes</span>
+              {almost && <span className="rounded-full bg-lds-red px-2 font-bold text-white">Bientôt complet</span>}
+            </div>
+            <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/15">
+              <span className={`block h-full rounded-full ${almost ? "bg-lds-red" : "bg-lds-gold"}`} style={{ width: `${Math.max(3, Math.round((100 * (quota - left)) / quota))}%` }} />
+            </span>
+          </div>
+        )}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
           <ul className="flex flex-wrap gap-1.5 text-xs">
             {types.slice(0, featured ? 5 : 3).map((t) => (
