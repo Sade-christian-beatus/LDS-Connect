@@ -244,7 +244,7 @@ function TeamScreen({ teamId }: { teamId: string }) {
                 </td>
                 <td className="px-2 py-1.5 tabular-nums">
                   {m.age == null ? <Badge tone="amber">Date à compléter</Badge> : <>{m.age} ans {m.is_minor && <Badge tone="blue">Mineur</Badge>}</>}
-                  {m.is_minor && !m.guardian_consent_on && (
+                  {m.age != null && m.is_minor && !m.guardian_consent_on && (
                     <span className="block text-[11px] text-amber-800">Autorisation parentale non saisie</span>
                   )}
                 </td>
