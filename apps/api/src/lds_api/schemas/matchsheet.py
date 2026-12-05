@@ -29,7 +29,7 @@ class CandidateOut(BaseModel):
     full_name: str
     position: Position
     shirt_number: int | None
-    age: int
+    age: int | None
     is_local: bool
     licence_number: str | None
     licence_ok: bool

@@ -124,6 +124,36 @@ def test_issue_for_new_player_and_released_player_revoked(client, db, as_admin):
     assert r.json()["number"] == "LDS27-00741"
 
 
+def test_player_without_birth_date_is_listed_but_licence_blocked(client, db, as_admin):
+    t = vinnim(db)
+    squad = client.get(f"/api/v1/admin/teams/{t.id}/squad", headers=as_admin).json()
+    leaving = next(m for m in squad["members"] if m["kind"] == "player")
+    client.post(f"/api/v1/admin/persons/{leaving['person_id']}/release", headers=as_admin)
+    body = {"first_name": "Sans", "last_name": "Date", "position": "DF"}
+    created = client.post(f"/api/v1/admin/teams/{t.id}/players", json=body, headers=as_admin)
+    assert created.status_code in (200, 201), created.text
+    r = client.post(
+        "/api/v1/admin/licences/issue",
+        json={"membership_id": created.json()["membership_id"]},
+        headers=as_admin,
+    )
+    assert r.status_code == 422
+    assert "Date de naissance à compléter" in r.json()["detail"]
+
+    squad = client.get(f"/api/v1/admin/teams/{t.id}/squad", headers=as_admin).json()
+    member = next(m for m in squad["members"] if m["last_name"] == "Date")
+    # Âge inconnu, traité comme mineur par prudence
+    assert member["birth_date"] is None and member["age"] is None and member["is_minor"] is True
+    overviews = client.get("/api/v1/admin/teams/overview", headers=as_admin).json()
+    overview = next(o for o in overviews if o["team"]["id"] == str(t.id))
+    assert any("date(s) de naissance à compléter" in i for i in overview["issues"])
+
+    # Côté public : le joueur apparaît, sans âge
+    public = client.get(f"/api/v1/teams/{t.slug}").json()
+    shown = next(p for p in public["players"] if p["person_id"] == member["person_id"])
+    assert shown["age"] is None
+
+
 def leaving_token(db, member) -> str:
     from lds_api.models import Licence
 

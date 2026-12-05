@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from lds_api.core.crypto import cnib_index, phone_index
 from lds_api.core.errors import BusinessError, NotFound
-from lds_api.domain.eligibility import age_on, is_local
+from lds_api.domain.eligibility import age_or_none, is_local, is_minor
 from lds_api.domain.squad_rules import SquadRules, check_squad
 from lds_api.models import (
     Person,
@@ -79,7 +79,7 @@ def squad(db: Session, team: Team) -> s.Squad:
     player_ages, staff_count = [], 0
     for m in active_members(db, team.id, season.id):
         p = m.person
-        age = age_on(p.birth_date, ref)
+        age = age_or_none(p.birth_date, ref)
         item = s.SquadMember(
             membership_id=m.id,
             person_id=p.id,
@@ -94,7 +94,7 @@ def squad(db: Session, team: Team) -> s.Squad:
             birth_place=p.birth_place,
             nationality=p.nationality,
             guardian_consent_on=p.guardian_consent_on,
-            is_minor=age < 18,
+            is_minor=is_minor(p.birth_date, ref),
             has_cnib=p.cnib_index is not None,
             has_phone=p.phone_index is not None,
             has_photo=p.photo_path is not None,
@@ -200,8 +200,8 @@ def create_player(db: Session, actor, team: Team, body: s.PlayerCreate) -> Squad
         raise BusinessError(
             f"Effectif complet ({rules.max_squad_players} joueurs maximum)", code="squad_full"
         )
-    age = age_on(body.birth_date, seasons.reference_date(season, rules))
-    if age < rules.min_age:
+    age = age_or_none(body.birth_date, seasons.reference_date(season, rules))
+    if age is not None and age < rules.min_age:
         raise BusinessError(
             f"Âge minimum non atteint : {age} ans (minimum {rules.min_age})", code="min_age"
         )
@@ -368,13 +368,17 @@ def overview(db: Session, team: Team) -> s.TeamOverview:
     issues = [f"{c.label} ({c.detail})" for c in sq.compliance if not c.ok]
     if missing:
         issues.append(f"{missing} licence(s) à délivrer")
+    youth = rules.youth_age_limit
+    undated = sum(1 for m in players if m.birth_date is None)
+    if undated:
+        issues.append(f"{undated} date(s) de naissance à compléter (licence bloquée)")
     if blocked:
         issues.append(f"{blocked} licence(s) suspendue(s) ou révoquée(s)")
     return s.TeamOverview(
         team=sq.team,
         players=len(players),
         staff=len(staff),
-        youth_players=sum(1 for m in players if m.age < rules.youth_age_limit),
+        youth_players=sum(1 for m in players if m.age is not None and m.age < youth),
         local_players=sum(1 for m in players if m.is_local),
         licences_active=active,
         licences_missing=missing,

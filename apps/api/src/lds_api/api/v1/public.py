@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from lds_api.core.deps import DbSession
 from lds_api.core.errors import NotFound
-from lds_api.domain.eligibility import age_on
+from lds_api.domain.eligibility import age_or_none
 from lds_api.models import Region, Team
 from lds_api.models.enums import MembershipKind
 from lds_api.schemas import registry as s
@@ -54,7 +54,7 @@ def team_detail(slug: str, db: DbSession):
                     person_id=p.id,
                     display_name=p.display_name,
                     position=p.player.position,
-                    age=age_on(p.birth_date, ref),
+                    age=age_or_none(p.birth_date, ref),
                     shirt_number=m.shirt_number,
                 )
             )

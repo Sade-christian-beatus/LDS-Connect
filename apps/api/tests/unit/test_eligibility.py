@@ -63,3 +63,23 @@ def test_unverified_residence_is_not_local():
         )
         is False
     )
+
+
+def test_unknown_birth_date():
+    from lds_api.domain.eligibility import age_or_none, is_minor
+
+    assert age_or_none(None, date(2027, 1, 1)) is None
+    assert age_or_none(date(2000, 1, 1), date(2027, 1, 1)) == 27
+    # Date inconnue : traité comme mineur, par prudence
+    assert is_minor(None, date(2027, 1, 1)) is True
+    assert is_minor(date(2000, 1, 1), date(2027, 1, 1)) is False
+
+
+def test_squad_rules_ignore_unknown_ages_for_quotas():
+    from lds_api.domain.squad_rules import SquadRules, check_squad
+
+    rules = SquadRules(30, 10, min_age=16, youth_age_limit=21, min_youth_players=2)
+    checks = {c.code: c for c in check_squad([18, None, None, 25], 3, rules)}
+    assert checks["max_players"].detail == "4 joueur(s) inscrit(s)"
+    assert checks["youth_quota"].ok is False  # une date inconnue ne prouve pas la jeunesse
+    assert checks["min_age"].ok is True

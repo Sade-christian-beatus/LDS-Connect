@@ -37,7 +37,7 @@ class Candidate:
     licence_ok: bool  # licence active et valide à la date du match
     is_suspended: bool
     is_local: bool
-    age: int
+    age: int | None  # None : date de naissance à compléter
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,9 @@ def check_lineup(cands: list[Candidate], rules: LineupRules) -> list[Violation]:
             v.append(Violation("licence", f"{c.name} : licence non valide", c.person_id))
         if c.is_suspended:
             v.append(Violation("suspended", f"{c.name} est suspendu", c.person_id))
-        if c.age < rules.min_age:
+        if c.age is None:
+            v.append(Violation("min_age", f"{c.name} : date de naissance à compléter", c.person_id))
+        elif c.age < rules.min_age:
             v.append(Violation("min_age", f"{c.name} : moins de {rules.min_age} ans", c.person_id))
         if c.shirt_number is None:
             v.append(

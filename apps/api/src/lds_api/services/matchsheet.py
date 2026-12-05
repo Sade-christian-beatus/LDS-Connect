@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from lds_api.core.errors import BusinessError, NotFound
 from lds_api.domain import discipline, knockout, lineup_rules, match_events
-from lds_api.domain.eligibility import age_on, is_local
+from lds_api.domain.eligibility import age_or_none, is_local
 from lds_api.models import (
     LineupEntry,
     Match,
@@ -126,7 +126,7 @@ def _candidates(db: Session, match: Match, team: Team) -> list[ms.CandidateOut]:
                 full_name=f"{p.first_name} {p.last_name}",
                 position=pl.position,
                 shirt_number=m.shirt_number,
-                age=age_on(p.birth_date, day),
+                age=age_or_none(p.birth_date, day),
                 is_local=is_local(
                     residence_region_id=pl.residence_region_id,
                     residence_since=pl.residence_since,

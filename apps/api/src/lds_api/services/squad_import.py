@@ -12,10 +12,11 @@ equipe;liste;poste;nom;prenoms;date_naissance;commune
 
 - `liste` : « selection » (importé) ou « attente » (liste d'attente : signalé, pas importé) ;
 - `poste` : GK, DF, MF ou FW ;
-- `date_naissance` : JJ/MM/AAAA ; une ligne sans date complète est signalée, pas importée.
+- `date_naissance` : JJ/MM/AAAA, ou vide. Un joueur sans date complète est importé sans date :
+  sa licence reste bloquée tant que le club ou la Ligue ne l'a pas saisie.
 
-Sans CNIB, un joueur déjà présent est reconnu à son équipe, ses nom, prénoms et date de
-naissance : relancer l'import ne crée pas de doublon.
+Sans CNIB, un joueur déjà présent est reconnu à son équipe, ses nom et prénoms (et sa date de
+naissance quand elle est connue) : relancer l'import ne crée pas de doublon.
 """
 
 import csv
@@ -23,7 +24,7 @@ import io
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, true
 from sqlalchemy.orm import Session
 
 from lds_api.core.errors import BusinessError
@@ -33,7 +34,7 @@ from lds_api.schemas import registry as s
 from lds_api.services import registry, seasons
 from lds_api.services.media import match_team
 
-REQUIRED = ("equipe", "liste", "poste", "nom", "prenoms", "date_naissance")
+REQUIRED = ("equipe", "liste", "poste", "nom", "prenoms")
 
 
 @dataclass
@@ -52,15 +53,21 @@ def _last_name(raw: str) -> str:
     return " ".join(words)
 
 
-def _birth(raw: str) -> date | None:
+def _birth(raw: str | None) -> date | None:
     try:
-        return datetime.strptime(raw.strip(), "%d/%m/%Y").date()
+        return datetime.strptime((raw or "").strip(), "%d/%m/%Y").date()
     except ValueError:
         return None
 
 
 def _already_in_squad(db: Session, team: Team, body: s.PlayerCreate) -> bool:
     season = seasons.current_season(db)
+    # Date inconnue d'un côté ou de l'autre : le nom suffit (pas de doublon)
+    same_birth = (
+        true()
+        if body.birth_date is None
+        else or_(Person.birth_date == body.birth_date, Person.birth_date.is_(None))
+    )
     return bool(
         db.scalar(
             select(SquadMembership.id)
@@ -71,7 +78,7 @@ def _already_in_squad(db: Session, team: Team, body: s.PlayerCreate) -> bool:
                 SquadMembership.status == MembershipStatus.ACTIVE,
                 Person.last_name == body.last_name,
                 Person.first_name == body.first_name,
-                Person.birth_date == body.birth_date,
+                same_birth,
             )
         )
     )
@@ -127,7 +134,6 @@ def import_players(
             for r in rows
             if resolved[r["equipe"]]
             and r["liste"].strip() == "selection"
-            and _birth(r["date_naissance"])
             and r["poste"].strip() in Position._value2member_map_
         }
         for team in receiving:
@@ -143,10 +149,7 @@ def import_players(
         if r["liste"].strip() != "selection":
             lines.append(Line(label, name, "ignoré", "liste d'attente"))
             continue
-        born = _birth(r["date_naissance"])
-        if born is None:
-            lines.append(Line(label, name, "ignoré", "date de naissance absente ou incomplète"))
-            continue
+        born = _birth(r.get("date_naissance"))
         try:
             position = Position(r["poste"].strip())
         except ValueError:
@@ -163,13 +166,14 @@ def import_players(
         if _already_in_squad(db, team, body):
             lines.append(Line(label, name, "ignoré", "déjà dans l'effectif"))
             continue
+        note = "" if born else "sans date de naissance (licence bloquée)"
         if dry_run:
-            lines.append(Line(label, name, "à importer"))
+            lines.append(Line(label, name, "à importer", note))
             continue
         try:
             with db.begin_nested():
                 registry.create_player(db, actor, team, body)
-            lines.append(Line(label, name, "importé"))
+            lines.append(Line(label, name, "importé", note))
         except BusinessError as e:
             lines.append(Line(label, name, "erreur", str(e)))
     return lines, released
