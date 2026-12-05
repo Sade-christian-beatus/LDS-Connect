@@ -39,6 +39,7 @@ Puis éditer `.env` :
 | `VOTE_ALLOWED_COUNTRY_CODES` | `226` (Burkina Faso) ; ajouter d'autres indicatifs pour la diaspora |
 | `TICKET_ALLOWED_COUNTRY_CODES` | `226` : indicatifs acceptés pour l'achat de billets |
 | `PAYMENT_CALLBACK_BASE_URL` | adresse publique de l'API vue par l'agrégateur (vide = `API_BASE_URL`) |
+| `BACKUP_PUBLIC_KEY` | clé publique des sauvegardes, créée par la Ligue (voir « 4. Sauvegardes ») |
 
 > **Double authentification** : obligatoire en production pour le super administrateur et
 > l'administration de la Ligue (`MFA_REQUIRED_ROLES` pour changer la liste). À la première
@@ -51,7 +52,8 @@ Puis éditer `.env` :
 > liste les réglages à corriger si l'un de ces points n'est pas respecté : `JWT_SECRET` d'au
 > moins 32 caractères, clés de chiffrement et de signature renseignées,
 > `REFRESH_COOKIE_SECURE=true`, adresses publiques en `https`, aucune origine `localhost` ni
-> `*` dans `CORS_ORIGINS`, aucun simulateur (`SMS_PROVIDER` / `PAYMENT_PROVIDER`).
+> `*` dans `CORS_ORIGINS`, aucun simulateur (`SMS_PROVIDER` / `PAYMENT_PROVIDER`),
+> `BACKUP_PUBLIC_KEY` renseignée (sauvegardes chiffrées).
 
 > **Votes du public et SMS** : seuls le simulateur et l'affichage dans les journaux
 > (`console`) existent aujourd'hui. **Les votes ne doivent pas être ouverts en production**
@@ -176,9 +178,50 @@ sécurisé ne fonctionnent qu'en contexte sécurisé.
 
 ## 4. Sauvegardes
 
+Les sauvegardes sont **chiffrées**. Le serveur ne détient que la **clé publique** : il peut
+chiffrer, mais pas relire. La **clé privée**, protégée par une phrase secrète, reste chez la
+Ligue, hors du serveur. Une sauvegarde copiée ou volée (serveur, hébergeur, disque externe)
+est illisible sans cette clé et sa phrase secrète. Aucune copie en clair n'est écrite sur le
+disque, même temporairement.
+
+### Créer la paire de clés (une fois, avant la mise en service)
+
+Sur un ordinateur de la Ligue où le projet est installé (pas sur le serveur), dans le dossier
+du projet :
+
 ```bash
-make backup   # base : backups/lds-AAAAMMJJ-HHMMSS.dump ; fichiers : backups/lds-files-….tar.gz
+make backup-keygen OUT=lds-sauvegardes.key
 ```
+
+Windows (PowerShell, sans `make`) :
+
+```bash
+docker compose run --rm --no-deps -v "${PWD}:/sortie" api python -m lds_api.cli backup-keygen --out /sortie/lds-sauvegardes.key
+```
+
+(cmd : remplacer `"${PWD}:/sortie"` par `"%cd%:/sortie"`.)
+
+La commande demande une phrase secrète (12 caractères au moins, une phrase de plusieurs mots
+est idéale), puis :
+
+- écrit la clé privée `lds-sauvegardes.key` : **la copier sur deux clés USB** gardées dans
+  deux lieux différents (coffre de la Ligue, responsable désigné), puis l'effacer de
+  l'ordinateur ;
+- affiche la ligne `BACKUP_PUBLIC_KEY=…` à ajouter au fichier `.env` **du serveur**, puis
+  relancer l'API (`docker compose -f docker-compose.yml up -d`).
+
+La phrase secrète se note **à part** de la clé (enveloppe scellée, gestionnaire de mots de
+passe). **Clé ou phrase perdue = sauvegardes définitivement illisibles** : faire un essai de
+restauration dès la mise en service.
+
+### Sauvegarder
+
+```bash
+make backup   # base : backups/lds-AAAAMMJJ-HHMMSS.dump.enc ; fichiers : backups/lds-files-….tar.gz.enc
+```
+
+Sans `BACKUP_PUBLIC_KEY`, la sauvegarde est refusée (en développement seulement :
+`NON_CHIFFRE=1 make backup` produit une sauvegarde en clair).
 
 À planifier chaque nuit (crontab de l'utilisateur `lds`) et **copier hors du serveur** :
 
@@ -201,10 +244,23 @@ est inscrit au journal d'audit.
 0 3 * * * cd /opt/lds-connect && docker compose -f docker-compose.yml exec -T api python -m lds_api.cli purge >> /var/log/lds-purge.log 2>&1
 ```
 
-**Restauration** (remplace la base actuelle, confirmation demandée) :
+**Restauration** (remplace la base actuelle, confirmation demandée). Brancher la clé USB de
+la Ligue ; la phrase secrète est demandée au clavier. La sauvegarde est d'abord vérifiée en
+entier (bonne clé, aucune modification, fichier complet) **avant** que la base actuelle ne
+soit touchée :
 
 ```bash
-make restore FILE=backups/lds-20270110-023000.dump   # + lds-files-20270110-023000.tar.gz s'il existe
+make restore FILE=backups/lds-20270110-023000.dump.enc KEY=/media/usb/lds-sauvegardes.key
+```
+
+L'archive des fichiers du même horodatage est restaurée aussi si elle existe. La clé n'est
+pas copiée sur le serveur : retirer la clé USB une fois la restauration terminée.
+
+Pour seulement **vérifier** une sauvegarde (clé, intégrité ; par exemple chaque mois, sur
+la copie hors serveur), sans rien restaurer :
+
+```bash
+make backup-check FILE=backups/lds-20270110-023000.dump.enc KEY=/media/usb/lds-sauvegardes.key
 ```
 
 Puis remettre le compte restreint et ses droits à jour, et contrôler le journal :

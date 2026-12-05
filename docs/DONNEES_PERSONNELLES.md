@@ -66,7 +66,7 @@ La compétition admet des joueurs dès 16 ans. Mesures appliquées :
 | Authentification | mots de passe argon2id ; sessions courtes ; cookie `httpOnly` ; détection de réutilisation de jeton ; limitation des tentatives ; mots de passe provisoires générés aléatoirement, affichés une seule fois, jamais stockés en clair ni journalisés, à remplacer obligatoirement avant toute autre action ; désactivation ou réinitialisation d'un compte = fermeture de ses sessions |
 | Transport | HTTPS obligatoire en production (voir DEPLOIEMENT.md) |
 | Appareils des officiels | les feuilles de match en cache sur le téléphone contiennent des noms complets et des âges, pas de CNIB ni de téléphone ; la déconnexion efface le profil et les feuilles en cache (seules les actions non encore synchronisées sont conservées) |
-| Sauvegardes | chiffrées au repos pour les champs sensibles ; à stocker hors du serveur, accès restreint |
+| Sauvegardes | **entièrement chiffrées** (X25519 + AES-256-GCM) avec la clé publique de la Ligue : le serveur ne peut pas les relire ; clé privée et phrase secrète gardées par la Ligue hors du serveur ; toute modification ou troncature est détectée à la restauration ; copies hors du serveur, accès restreint |
 | Données de test | seed de démonstration **100 % fictif**, refusé en production |
 
 ## 5. Votes du public

@@ -9,7 +9,7 @@ WEB_DIR = apps/web
 
 .DEFAULT_GOAL := help
 .PHONY: help env keys keys-into-env up dev down logs migrate seed test lint e2e shell-db \
-        install-local dev-local migrate-local seed-local test-local backup restore import-logos import-players demo purge export
+        install-local dev-local migrate-local seed-local test-local backup backup-keygen backup-check restore import-logos import-players demo purge export
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[32m%-16s\033[0m %s\n", $$1, $$2}'
@@ -83,11 +83,18 @@ test-local: ## Lance pytest sans Docker
 	cd $(API_DIR) && uv run pytest -q
 
 # --- Exploitation -------------------------------------------------------------
-backup: ## Sauvegarde PostgreSQL dans ./backups
+backup: ## Sauvegarde chiffrée (base + fichiers) dans ./backups
 	./infra/scripts/backup.sh
 
-restore: ## Restaure une sauvegarde : make restore FILE=backups/xxx.dump
-	./infra/scripts/restore.sh $(FILE)
+backup-keygen: ## Crée la paire de clés des sauvegardes (ordinateur de la Ligue) : make backup-keygen OUT=lds-sauvegardes.key
+	$(COMPOSE) run --rm --no-deps -u "$$(id -u):$$(id -g)" -v "$(CURDIR):/sortie" api \
+	  python -m lds_api.cli backup-keygen --out "/sortie/$(or $(OUT),lds-sauvegardes.key)"
+
+backup-check: ## Vérifie une sauvegarde chiffrée sans la restaurer : make backup-check FILE=… KEY=…
+	CHECK_ONLY=1 KEY="$(KEY)" ./infra/scripts/restore.sh $(FILE)
+
+restore: ## Restaure une sauvegarde : make restore FILE=backups/xxx.dump.enc KEY=cle-privee.key
+	KEY="$(KEY)" ./infra/scripts/restore.sh $(FILE)
 
 import-logos: ## Importe les blasons des équipes : make import-logos ZIP=blasons.zip (DRY=1 pour vérifier)
 	$(API_EXEC) -T python -m lds_api.cli import-logos --zip - $(if $(DRY),--dry-run,) < $(ZIP)
