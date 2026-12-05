@@ -117,7 +117,7 @@ function Hero({ b }: { b: BallotOut }) {
 function Card({ b }: { b: BallotOut }) {
   const Art = KIND_ART[b.kind] ?? CupArt;
   const winner = b.state === "closed" && b.results_visible ? [...(b.results?.options ?? [])].sort((x, y) => x.rank - y.rank)[0] : undefined;
-  const tone = b.state === "open" ? "text-lds-red" : b.state === "upcoming" ? "text-amber-600 dark:text-lds-gold" : "text-subtle";
+  const tone = b.state === "open" ? "text-lds-red" : b.state === "upcoming" ? "text-amber-800 dark:text-lds-gold" : "text-subtle";
   return (
     <Link
       href={`/votes/${b.id}`}
