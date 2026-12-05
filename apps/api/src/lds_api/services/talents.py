@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from lds_api.core.errors import BusinessError, NotFound
 from lds_api.domain import talents as calc
-from lds_api.domain.eligibility import age_on
+from lds_api.domain.eligibility import age_or_none
 from lds_api.models import (
     Ballot,
     BallotOption,
@@ -212,12 +212,12 @@ def dashboard(db: Session, f: ts.DashboardFilters) -> ts.Dashboard:
         p, team = m.person, m.team
         if p.player is None:
             continue
-        age = age_on(p.birth_date, ref)
+        age = age_or_none(p.birth_date, ref)
         if f.position and p.player.position != f.position:
             continue
-        if f.age_max is not None and age > f.age_max:
+        if f.age_max is not None and (age is None or age > f.age_max):
             continue
-        if f.age_min is not None and age < f.age_min:
+        if f.age_min is not None and (age is None or age < f.age_min):
             continue
         if f.team_id and team.id != f.team_id:
             continue
@@ -240,7 +240,7 @@ def dashboard(db: Session, f: ts.DashboardFilters) -> ts.Dashboard:
                 display_name=p.display_name,
                 position=p.player.position,
                 age=age,
-                is_youth=age < rules.youth_age_limit,
+                is_youth=age is not None and age < rules.youth_age_limit,
                 team=TeamRef.model_validate(team),
                 region=team.region.name if team.region else None,
                 shirt_number=m.shirt_number,
@@ -318,7 +318,7 @@ def public_player(db: Session, person_id: uuid.UUID) -> ts.PublicPlayerProfile:
         person_id=p.id,
         display_name=p.display_name,
         position=p.player.position,
-        age=age_on(p.birth_date, seasons.reference_date(season, rules)),
+        age=age_or_none(p.birth_date, seasons.reference_date(season, rules)),
         shirt_number=m.shirt_number,
         team=TeamRef.model_validate(m.team),
         stats=ts.StatValues(**_stat_values(_stats_by_person(db, season).get(p.id))),
@@ -346,9 +346,8 @@ def profile(db: Session, actor, person_id: uuid.UUID) -> ts.TalentProfile:
         display_name=p.display_name,
         position=p.player.position,
         preferred_foot=p.player.preferred_foot,
-        age=age_on(p.birth_date, seasons.reference_date(season, rules)),
-        is_youth=age_on(p.birth_date, seasons.reference_date(season, rules))
-        < rules.youth_age_limit,
+        age=(age := age_or_none(p.birth_date, seasons.reference_date(season, rules))),
+        is_youth=age is not None and age < rules.youth_age_limit,
         shirt_number=m.shirt_number,
         team=TeamRef.model_validate(m.team),
         region=m.team.region.name if m.team.region else None,

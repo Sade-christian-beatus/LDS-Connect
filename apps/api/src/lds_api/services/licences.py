@@ -73,6 +73,8 @@ def issue(db: Session, actor, membership: SquadMembership) -> Licence:
     rules = db.scalar(select(CompetitionRules).where(CompetitionRules.season_id == season.id))
     if membership.kind == MembershipKind.PLAYER:
         ref = rules.age_reference_date or season.starts_on
+        if membership.person.birth_date is None:
+            raise LicenceError("Date de naissance à compléter avant de délivrer la licence")
         if age_on(membership.person.birth_date, ref) < rules.min_age:
             raise LicenceError(f"Âge minimum non atteint ({rules.min_age} ans)")
 

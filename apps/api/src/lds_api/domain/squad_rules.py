@@ -20,10 +20,13 @@ class Check:
     detail: str
 
 
-def check_squad(player_ages: list[int], staff_count: int, rules: SquadRules) -> list[Check]:
+def check_squad(player_ages: list[int | None], staff_count: int, rules: SquadRules) -> list[Check]:
+    """`None` : date de naissance à compléter. Le joueur compte dans l'effectif, mais ni comme
+    jeune (le quota doit être prouvé) ni comme trop jeune (sa licence est bloquée à part)."""
     n = len(player_ages)
-    youth = sum(a < rules.youth_age_limit for a in player_ages)
-    too_young = sum(a < rules.min_age for a in player_ages)
+    known = [a for a in player_ages if a is not None]
+    youth = sum(a < rules.youth_age_limit for a in known)
+    too_young = sum(a < rules.min_age for a in known)
     return [
         Check(
             "max_players",

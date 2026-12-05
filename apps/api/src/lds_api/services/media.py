@@ -15,7 +15,7 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from lds_api.core.errors import BusinessError, NotFound
-from lds_api.domain.eligibility import age_on
+from lds_api.domain.eligibility import is_minor
 from lds_api.models import Person, Team
 from lds_api.providers.storage import get_storage
 from lds_api.services import audit
@@ -116,7 +116,7 @@ def delete_team_logo(db: Session, actor, team_id: uuid.UUID) -> Team:
 
 # --- Photos d'identité (licences) : privées, jamais servies par /media ----------------------
 def _is_minor_today(person: Person) -> bool:
-    return age_on(person.birth_date, date.today()) < 18
+    return is_minor(person.birth_date, date.today())
 
 
 def _private_photo(person: Person) -> str | None:

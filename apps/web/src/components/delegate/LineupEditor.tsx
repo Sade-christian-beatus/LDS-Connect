@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { POSITION_LABEL } from "@/lib/format";
+import { ageLabel, POSITION_LABEL } from "@/lib/format";
 import type { LineupEntryIn, TeamSheet } from "@/lib/types";
 import { suggestLineup } from "./suggest";
 
@@ -137,7 +137,7 @@ export function LineupEditor({ side, startersCount, maxSubs, editable, onSave }:
               <span className="min-w-0 flex-1">
                 <span className="font-medium">{c.full_name}</span>
                 <span className="ml-1 text-xs text-stone-500">
-                  {POSITION_LABEL[c.position]} · {c.age} ans
+                  {POSITION_LABEL[c.position]} · {ageLabel(c.age, "date de naissance à compléter")}
                 </span>
                 <span className="ml-1 inline-flex gap-1 text-[10px] font-semibold uppercase">
                   {c.is_local ? (

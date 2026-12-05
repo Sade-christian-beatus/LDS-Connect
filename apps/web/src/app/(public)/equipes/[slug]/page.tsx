@@ -8,7 +8,7 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { readable, Shirt } from "@/components/Shirt";
 import { TeamBadge } from "@/components/TeamBadge";
 import { formSpeech } from "@/lib/a11y";
-import { formatDate, formatTime, initials, POSITION_LABEL, STAFF_LABEL } from "@/lib/format";
+import { ageLabel, formatDate, formatTime, initials, POSITION_LABEL, STAFF_LABEL } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
 import type { Match, PoolStandings, PublicTeamDetail, SeasonStats } from "@/lib/types";
 
@@ -205,7 +205,7 @@ async function Team({ params }: { params: PageProps<"/equipes/[slug]">["params"]
                       {p.display_name}
                     </Link>
                     <span className="text-xs text-subtle">
-                      {POSITION_LABEL[pos]} · {p.age} ans
+                      {[POSITION_LABEL[pos], ageLabel(p.age)].filter(Boolean).join(" · ")}
                     </span>
                   </li>
                 ))}

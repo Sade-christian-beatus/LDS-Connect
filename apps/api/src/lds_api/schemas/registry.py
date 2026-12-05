@@ -60,7 +60,7 @@ class PublicPlayer(BaseModel):
     person_id: uuid.UUID  # lien vers la fiche publique du joueur
     display_name: str
     position: Position
-    age: int
+    age: int | None = None  # date de naissance inconnue : âge non affiché
     shirt_number: int | None
 
 
@@ -79,7 +79,7 @@ class PersonIn(BaseModel):
     first_name: str = Field(min_length=1, max_length=80)
     last_name: str = Field(min_length=1, max_length=80)
     display_name: str | None = Field(default=None, max_length=120)
-    birth_date: date
+    birth_date: date | None = None  # facultative : la licence attend la date
     birth_place: str | None = Field(default=None, max_length=120)
     nationality: str = Field(default="BF", min_length=2, max_length=2)
     cnib_number: str | None = Field(default=None, max_length=40)
@@ -154,8 +154,8 @@ class SquadMember(BaseModel):
     first_name: str
     last_name: str
     display_name: str
-    birth_date: date
-    age: int
+    birth_date: date | None
+    age: int | None
     shirt_number: int | None
     position: Position | None = None
     function: StaffFunction | None = None

@@ -190,7 +190,8 @@ class Person(UUIDPk, Timestamps, Base):
     last_name: Mapped[str] = mapped_column(String(80))
     # Nom d'usage : seul nom affiché publiquement
     display_name: Mapped[str] = mapped_column(String(120))
-    birth_date: Mapped[date] = mapped_column(Date)
+    # Facultative : certains communiqués n'en donnent pas ; la licence attend alors la date
+    birth_date: Mapped[date | None] = mapped_column(Date)
     birth_place: Mapped[str | None] = mapped_column(String(120))
     gender: Mapped[Gender] = mapped_column(str_enum(Gender, 1), default=Gender.MALE)
     nationality: Mapped[str] = mapped_column(String(2), default="BF")

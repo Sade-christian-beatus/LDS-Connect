@@ -53,7 +53,7 @@ export function PersonForm({ kind, member, regions, teamRegionId, canVerifyResid
       first_name: f.first_name.trim(),
       last_name: f.last_name.trim(),
       display_name: opt(f.display_name.trim()),
-      birth_date: f.birth_date,
+      birth_date: opt(f.birth_date),
     };
     if (kind === "player") {
       Object.assign(b, {
@@ -101,8 +101,8 @@ export function PersonForm({ kind, member, regions, teamRegionId, canVerifyResid
         <Field label="Nom d'usage" hint="Seul nom affiché publiquement (défaut : initiale + nom)">
           <input className={inputClass} value={f.display_name} onChange={set("display_name")} />
         </Field>
-        <Field label="Date de naissance *">
-          <input required type="date" className={inputClass} value={f.birth_date} onChange={set("birth_date")} />
+        <Field label="Date de naissance" hint="Sans date, la licence reste bloquée jusqu'à sa saisie.">
+          <input type="date" className={inputClass} value={f.birth_date} onChange={set("birth_date")} />
         </Field>
         {kind === "player" && (
           <Field label="Lieu de naissance">

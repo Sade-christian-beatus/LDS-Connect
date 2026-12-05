@@ -73,12 +73,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                   <path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3Zm11-4v12" />
                 </svg>
               </Link>
-              <Link href="/connexion" aria-label="Mon compte : espace des officiels" title="Mon compte" className="ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-pitch hover:bg-lds-gold">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
-                </svg>
-              </Link>
             </div>
           </div>
           <div className="pb-2.5 xl:hidden">

@@ -21,6 +21,11 @@ export function formatTime(iso: string | null | undefined): string {
   }).format(new Date(iso));
 }
 
+/** « 19 ans », ou rien quand la date de naissance n'est pas encore connue. */
+export function ageLabel(age: number | null | undefined, missing = ""): string {
+  return age == null ? missing : `${age} ans`;
+}
+
 export function initials(name: string): string {
   const words = name.replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean);
   const skip = new Set(["du", "de", "des", "la", "le", "les"]);

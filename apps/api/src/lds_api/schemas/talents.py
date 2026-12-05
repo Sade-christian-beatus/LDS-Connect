@@ -68,7 +68,7 @@ class DashboardRow(StatValues):
     full_name: str
     display_name: str
     position: Position
-    age: int
+    age: int | None
     is_youth: bool  # sous la limite d'âge « jeunes » des règles de la saison
     team: TeamRef
     region: str | None
@@ -101,7 +101,7 @@ class PublicPlayerProfile(BaseModel):
     person_id: uuid.UUID
     display_name: str
     position: Position
-    age: int
+    age: int | None
     shirt_number: int | None
     team: TeamRef
     stats: StatValues
@@ -123,7 +123,7 @@ class TalentProfile(BaseModel):
     display_name: str
     position: Position
     preferred_foot: Foot | None
-    age: int
+    age: int | None
     is_youth: bool
     shirt_number: int | None
     team: TeamRef

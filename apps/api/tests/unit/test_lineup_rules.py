@@ -95,3 +95,10 @@ def test_captain_must_start():
     base[0] = replace(base[0], is_captain=False)
     base[-1] = replace(base[-1], is_captain=True)
     assert "captain" in codes(base)
+
+
+def test_unknown_birth_date_blocks_the_player():
+    base = lineup()
+    base[6] = replace(base[6], age=None)
+    msgs = [v.message for v in check_lineup(base, RULES) if v.code == "min_age"]
+    assert msgs and "date de naissance à compléter" in msgs[0]

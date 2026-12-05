@@ -110,6 +110,10 @@ trois journées (deux matchs laissés en direct), crée une billetterie avec des
 scannés, et quatre votes du public. Elle prend moins d'une minute. Les scores, acheteurs et
 votants sont **fictifs** : la commande est refusée sur une plateforme en production.
 
+Les équipes dont les joueurs n'ont pas encore de date de naissance (Koulsé, Mouhoun) n'ont pas
+de licenciés : leurs matchs restent « à jouer », comme ils le resteraient en compétition. Dès que
+les dates sont saisies (back-office, fiche du joueur), les licences se délivrent normalement.
+
 Placer `logo-lds.png`, `blasons.zip` et `joueurs-selections-regionales.csv` dans le dossier
 `lds-connect`, puis (cmd ou PowerShell) :
 
@@ -143,8 +147,9 @@ l'image.
 
 **Vrais joueurs** (fichier CSV des listes de sélection régionales) : faire d'abord un essai à
 blanc, qui n'écrit rien, puis l'import. Les joueurs fictifs des équipes concernées sont retirés de
-l'effectif ; les lignes incomplètes (date de naissance absente) et les listes d'attente sont
-signalées et ne sont pas importées. **Les numéros de CNIB ne sont jamais importés**, même si le
+l'effectif. Les joueurs sans date de naissance complète sont importés, avec la mention « Date à
+compléter » : leur licence reste bloquée tant que la date n'est pas saisie à l'écran. Les listes
+d'attente ne sont pas importées. **Les numéros de CNIB ne sont jamais importés**, même si le
 fichier en contient : ils se saisissent à l'écran, joueur par joueur, au moment de la licence.
 Relancer l'import ne crée pas de doublon.
 

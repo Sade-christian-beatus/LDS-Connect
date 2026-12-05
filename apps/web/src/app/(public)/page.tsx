@@ -1,4 +1,4 @@
-import { Stadium } from "@/components/Illustrations";
+import { PitchLines, Stadium } from "@/components/Illustrations";
 import { TrophyRace } from "@/components/TrophyRace";
 import { leagueFacts } from "@/components/SeasonFacts";
 import Link from "next/link";
@@ -217,6 +217,8 @@ async function HomeContent() {
     <>
       <h1 className="sr-only">Ligue de la Souveraineté, {season.name} : accueil</h1>
       <Stories stories={stories} />
+      {/* Les matchs en cours passent avant le prochain match */}
+      <LiveScores initial={live} />
       {next ? (
         <section aria-label={heroTitle}>
           <SectionTitle href={`/matchs/${next.id}`} more="Détail du match">
@@ -248,8 +250,6 @@ async function HomeContent() {
           </p>
         </section>
       )}
-
-      <LiveScores initial={live} />
 
       <PromoCarousel promos={promos} />
 
@@ -317,11 +317,23 @@ async function HomeContent() {
         </div>
       </section>
 
-      <section aria-label="La course aux trophées">
-        <SectionTitle href="/statistiques" more="Statistiques et trophées">
-          La course aux trophées
-        </SectionTitle>
-        <TrophyRace trophies={race.trophies} compact />
+      <section aria-labelledby="course-trophees" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-pitch via-[#0b3d22] to-black p-4 text-white shadow-xl sm:p-6">
+        <PitchLines className="text-white/[0.07]" />
+        <div className="relative mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-lds-gold">{season.name}</p>
+            <h2 id="course-trophees" className="text-2xl font-black tracking-tight sm:text-3xl">
+              La course aux trophées
+            </h2>
+            <p className="mt-1 text-sm text-white/75">Cinq distinctions, mises à jour après chaque feuille de match validée.</p>
+          </div>
+          <Link href="/statistiques" className="rounded-full bg-lds-gold px-4 py-2 text-sm font-bold text-pitch shadow hover:brightness-105">
+            Statistiques et trophées →
+          </Link>
+        </div>
+        <div className="relative">
+          <TrophyRace trophies={race.trophies} compact />
+        </div>
       </section>
 
       <section>
