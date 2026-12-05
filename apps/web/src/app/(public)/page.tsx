@@ -217,6 +217,8 @@ async function HomeContent() {
     <>
       <h1 className="sr-only">Ligue de la Souveraineté, {season.name} : accueil</h1>
       <Stories stories={stories} />
+      {/* Les matchs en cours passent avant le prochain match */}
+      <LiveScores initial={live} />
       {next ? (
         <section aria-label={heroTitle}>
           <SectionTitle href={`/matchs/${next.id}`} more="Détail du match">
@@ -248,8 +250,6 @@ async function HomeContent() {
           </p>
         </section>
       )}
-
-      <LiveScores initial={live} />
 
       <PromoCarousel promos={promos} />
 
