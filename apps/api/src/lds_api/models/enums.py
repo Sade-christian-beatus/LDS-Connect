@@ -193,3 +193,17 @@ class AccreditationCategory(StrEnum):
     SECURITY = "security"
     VOLUNTEER = "volunteer"
     PARTNER = "partner"
+
+
+# --- Actualités ----------------------------------------------------------------
+class NewsCategory(StrEnum):
+    COMMUNIQUE = "communique"  # communiqué officiel de la Ligue
+    COMPETITION = "competition"
+    CLUBS = "clubs"  # vie des clubs
+    BILLETTERIE = "billetterie"
+    PARTENAIRES = "partenaires"
+
+
+class NewsStatus(StrEnum):
+    DRAFT = "draft"
+    PUBLISHED = "published"

@@ -177,6 +177,42 @@ Les données sont conservées d'un lancement à l'autre.
 | Voir ce qui se passe | `docker compose logs -f --tail=100` |
 | Tout effacer et repartir de zéro | `docker compose down -v`, puis reprendre à l'étape 4 |
 
+## 7 bis. Mettre à jour après une nouvelle version
+
+Les données de démonstration sont conservées. Une commande à la fois, depuis le dossier
+`lds-connect` :
+
+```bash
+git checkout main
+git pull
+docker compose build
+```
+
+Ajouter les nouvelles clés éventuelles au fichier `.env` (celles qui existent ne changent pas).
+cmd :
+
+```bat
+docker compose run --rm --no-deps -v "%cd%\.env:/tmp/lds.env" api python -m lds_api.cli gen-keys --write /tmp/lds.env
+```
+
+PowerShell : `docker compose run --rm --no-deps -v "${PWD}/.env:/tmp/lds.env" api python -m lds_api.cli gen-keys --write /tmp/lds.env`
+
+Puis relancer **en recréant les conteneurs**, et mettre la base à jour :
+
+```bash
+docker compose up -d --build --force-recreate --renew-anon-volumes
+docker compose exec api alembic upgrade head
+```
+
+Enfin, dans le navigateur, recharger la page en vidant le cache : **Ctrl + F5** (Mac :
+Cmd + Maj + R).
+
+> Pourquoi `--force-recreate --renew-anon-volumes` ? Sous Windows, Docker ne signale pas au
+> site les fichiers modifiés par `git pull`, et `docker compose up -d --build` ne relance pas
+> le site quand son image n'a pas changé : l'ancienne version reste affichée. Ces deux options
+> le redémarrent et effacent sa copie préparée de l'ancienne version (jamais la base de
+> données, qui est dans un volume nommé).
+
 ## 8. En cas de problème
 
 - **« ports are not available » ou « port is already allocated »** : un port est déjà pris
@@ -198,5 +234,8 @@ Les données sont conservées d'un lancement à l'autre.
 - **« Billetterie : commande refusée par l'API »** pendant `prepare-demo` : le paiement simulé
   n'est pas actif. Mettre à jour le code (`git pull`), puis `docker compose up -d` et relancer
   la même commande : elle reprend là où elle s'était arrêtée, sans rien recréer en double.
+- **Les changements n'apparaissent pas après `git pull`** : suivre l'étape 7 bis (relance en
+  recréant les conteneurs, puis Ctrl + F5). Vérifier aussi la version : `git log -1 --oneline`
+  doit afficher la dernière fusion annoncée.
 - **Clés manquantes au démarrage de l'API** : l'étape 3 n'a pas été faite, ou `.env` a été
   remplacé. Relancer l'étape 3 (les clés existantes ne sont jamais écrasées).

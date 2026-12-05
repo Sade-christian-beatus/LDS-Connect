@@ -202,6 +202,19 @@ class AuditEntry(ORM):
     entity_id: str | None
     changes: dict | None
     ip_address: str | None
+    seq: int
+    row_hash: str
+
+
+class AuditChainReport(BaseModel):
+    """Vérification des empreintes chaînées du journal."""
+
+    intact: bool
+    entries: int
+    last_seq: int | None
+    last_hash: str | None
+    problems: list[str]
+    checked_at: datetime
 
 
 class RuleCheck(BaseModel):

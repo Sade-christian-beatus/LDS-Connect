@@ -9,8 +9,9 @@
 import random
 from datetime import date
 
-from sqlalchemy import select, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from lds_api.core.config import get_settings
 from lds_api.core.crypto import cnib_index, phone_index
@@ -51,8 +52,17 @@ def reset_database(db: Session) -> None:
     if get_settings().environment == "production":
         raise SeedError("La remise à zéro est interdite en production.")
     tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
-    db.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
-    db.commit()
+    db.rollback()
+    # Le compte de l'application ne peut pas vider les tables ni le journal d'audit : la remise
+    # à zéro passe par le compte propriétaire, qui lève la protection le temps du vidage.
+    owner = create_engine(get_settings().owner_database_url, poolclass=NullPool)
+    try:
+        with owner.begin() as conn:
+            conn.execute(text("ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_no_truncate"))
+            conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+            conn.execute(text("ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_no_truncate"))
+    finally:
+        owner.dispose()
 
 
 def seed_reference(db: Session) -> Season:

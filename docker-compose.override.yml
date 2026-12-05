@@ -16,6 +16,9 @@ services:
     command: ["uvicorn", "lds_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--app-dir", "src"]
     environment:
       ENVIRONMENT: development
+      # En développement seulement : `docker compose exec api alembic upgrade head` reste
+      # possible. Sans APP_DB_PASSWORD dans .env, l'API garde aussi ce compte.
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lds}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lds}
       SMTP_HOST: mailpit
       SMS_SIMULATOR_URL: http://simulateurs:8090
       PAYMENT_PROVIDER: simulator  # paiements simulés en local, jamais de vrai prestataire

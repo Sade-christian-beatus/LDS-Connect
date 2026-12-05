@@ -22,6 +22,8 @@ def generate_keys() -> dict[str, str]:
         "BLIND_INDEX_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
         "LICENCE_SIGNING_KEY": base64.b64encode(signing_pem).decode(),
         "PAYMENT_WEBHOOK_SECRET": secrets.token_urlsafe(32),
+        # Mot de passe du compte restreint de l'application dans PostgreSQL
+        "APP_DB_PASSWORD": secrets.token_urlsafe(24),
     }
 
 
@@ -36,6 +38,9 @@ def cmd_gen_keys(args: argparse.Namespace) -> None:
     for k, v in keys.items():
         # Seules les valeurs vides sont remplies : une clé existante n'est jamais écrasée.
         content = re.sub(rf"^{k}=[ \t]*$", f"{k}={v}", content, flags=re.MULTILINE)
+        # Clé apparue dans une version plus récente : ajoutée à la fin
+        if not re.search(rf"^{k}=", content, flags=re.MULTILINE):
+            content = content.rstrip("\n") + f"\n{k}={v}\n"
     path.write_text(content, encoding="utf-8")
 
 
@@ -217,6 +222,24 @@ def cmd_prepare_demo(args: argparse.Namespace) -> None:
     print("Démonstration prête.")
 
 
+def cmd_verify_audit(args: argparse.Namespace) -> None:
+    from lds_api.db.session import SessionLocal
+    from lds_api.services.audit import verify_chain
+
+    with SessionLocal() as db:
+        r = verify_chain(db)
+    if r.intact:
+        print(f"Journal d'audit intact : {r.entries} entrée(s).")
+    else:
+        print(f"Journal d'audit ALTÉRÉ ({r.entries} entrée(s)) :")
+        for p in r.problems:
+            print(f"  - {p}")
+    if r.last_hash:
+        # À noter hors du serveur : une suppression des dernières entrées se verra
+        print(f"Ancre à conserver : entrée {r.last_seq}, empreinte {r.last_hash}")
+    raise SystemExit(0 if r.intact else 1)
+
+
 def cmd_import_logos(args: argparse.Namespace) -> None:
     import sys
 
@@ -303,6 +326,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("purge", help="Efface les données arrivées au terme de leur conservation")
     p.add_argument("--dry-run", action="store_true", help="Compte sans rien effacer")
     p.set_defaults(func=cmd_purge)
+
+    p = sub.add_parser("verify-audit", help="Vérifie les empreintes chaînées du journal d'audit")
+    p.set_defaults(func=cmd_verify_audit)
 
     p = sub.add_parser("refresh-stats", help="Recalcule les statistiques des joueurs (saison)")
     p.set_defaults(func=cmd_refresh_stats)

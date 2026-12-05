@@ -1,12 +1,13 @@
 """Écriture du journal d'audit, dans la même transaction que la modification auditée."""
 
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from lds_api.models import AuditLog
@@ -76,3 +77,56 @@ def record(
     )
     db.add(entry)
     return entry
+
+
+GENESIS = "0" * 64
+
+
+@dataclass
+class ChainReport:
+    """Résultat de la vérification du journal."""
+
+    entries: int
+    last_seq: int | None
+    last_hash: str | None
+    problems: list[str]
+
+    @property
+    def intact(self) -> bool:
+        return not self.problems
+
+
+def verify_chain(db: Session, max_problems: int = 20) -> ChainReport:
+    """Recalcule toutes les empreintes et vérifie que chaque ligne suit la précédente.
+
+    Une ligne modifiée a une empreinte qui ne correspond plus ; une ligne effacée laisse un
+    trou dans la numérotation et casse le lien de la suivante. L'empreinte de la dernière
+    ligne sert d'ancre : notée à part, elle permet aussi de détecter des lignes retirées à la
+    fin du journal.
+    """
+    rows = db.execute(
+        text(
+            "SELECT seq, prev_hash, row_hash, audit_logs_hash(prev_hash, a) AS expected "
+            "FROM audit_logs a ORDER BY seq"
+        )
+    )
+    problems: list[str] = []
+    n = 0
+    prev_seq, prev_hash = 0, GENESIS
+    for seq, prev, row_hash, expected in rows:
+        n += 1
+        if len(problems) >= max_problems:
+            continue
+        if seq != prev_seq + 1:
+            problems.append(f"Entrées {prev_seq + 1} à {seq - 1} manquantes")
+        elif prev != prev_hash:
+            problems.append(f"Entrée {seq} : lien avec l'entrée précédente rompu")
+        if row_hash != expected:
+            problems.append(f"Entrée {seq} : contenu modifié après enregistrement")
+        prev_seq, prev_hash = seq, row_hash
+    return ChainReport(
+        entries=n,
+        last_seq=prev_seq or None,
+        last_hash=prev_hash if n else None,
+        problems=problems,
+    )

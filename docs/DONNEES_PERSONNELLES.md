@@ -30,6 +30,7 @@ remplace pas un avis juridique.
 | Traces | journal d'audit (auteur, action, date, adresse IP) | officiels | administration |
 | Votes du public | numéro de téléphone du votant : **chiffré** dans le défi SMS uniquement ; les votes ne portent que son empreinte HMAC ; adresse IP et navigateur sous forme d'empreintes | public | administration (empreintes seulement, jamais le numéro) |
 | Billetterie | nom et numéro de l'acheteur : nom en clair (affiché sur ses billets), numéro **chiffré** + empreinte ; **le QR des billets ne contient ni nom ni numéro** | public | administration (numéro masqué : « +226 •• •• 34 56 ») |
+| Actualités | textes rédigés par la Ligue et compte de leur auteur ; **un joueur mineur n'y est cité que par son nom d'usage, son poste, son équipe et son âge** (règle de rédaction) ; création, modification et suppression journalisées | officiels (auteurs) | public (articles publiés), administration de la compétition (brouillons) |
 | Accréditations | nom, organisation, catégorie, zones (inscrits dans le QR signé, contrôlés avec une pièce d'identité) | non | administration |
 
 Aucune pièce d'identité numérisée n'est stockée à ce stade.
@@ -61,7 +62,7 @@ La compétition admet des joueurs dès 16 ans. Mesures appliquées :
 | Recherche sans déchiffrer | index aveugle HMAC-SHA256 (clé distincte `BLIND_INDEX_KEY`) : unicité des CNIB, « un vote par numéro » |
 | Accès | rôles et permissions (`core/rbac.py`) ; un club ne voit que son équipe |
 | Lecture des données sensibles | route dédiée, chaque lecture est inscrite au journal d'audit |
-| Journal d'audit | qui / quoi / quand / IP sur licences, effectifs, feuilles de match, résultats, suspensions, connexions, exports ; valeurs sensibles masquées (`***`) dans le journal ; table **en ajout seul** (un déclencheur PostgreSQL interdit modification et suppression) |
+| Journal d'audit | qui / quoi / quand / IP sur licences, effectifs, feuilles de match, résultats, suspensions, connexions, exports ; valeurs sensibles masquées (`***`) dans le journal ; table **en ajout seul** (un déclencheur PostgreSQL interdit modification, suppression et vidage) ; **empreintes chaînées** (SHA-256 de chaque entrée et de la précédente, calculées par la base) : une altération, même par l'administrateur de la base, est détectée (`verify-audit`, écran « Journal d'audit ») ; l'application se connecte avec un **compte restreint** qui ne peut ni modifier la structure ni toucher au journal |
 | Authentification | mots de passe argon2id ; sessions courtes ; cookie `httpOnly` ; détection de réutilisation de jeton ; limitation des tentatives ; mots de passe provisoires générés aléatoirement, affichés une seule fois, jamais stockés en clair ni journalisés, à remplacer obligatoirement avant toute autre action ; désactivation ou réinitialisation d'un compte = fermeture de ses sessions |
 | Transport | HTTPS obligatoire en production (voir DEPLOIEMENT.md) |
 | Appareils des officiels | les feuilles de match en cache sur le téléphone contiennent des noms complets et des âges, pas de CNIB ni de téléphone ; la déconnexion efface le profil et les feuilles en cache (seules les actions non encore synchronisées sont conservées) |

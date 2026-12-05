@@ -72,7 +72,8 @@ Puis éditer `.env` :
 > encore disponible ». Une commande payée après la fin de sa réservation, sans place restante,
 > est annulée et marquée « à rembourser » dans le journal d'audit.
 
-> **Clés** (`JWT_SECRET`, `FIELD_ENCRYPTION_KEY`, `BLIND_INDEX_KEY`, `LICENCE_SIGNING_KEY`) :
+> **Clés** (`JWT_SECRET`, `FIELD_ENCRYPTION_KEY`, `BLIND_INDEX_KEY`, `LICENCE_SIGNING_KEY`,
+> `APP_DB_PASSWORD`) :
 > conserver une copie **hors du serveur** (coffre-fort de mots de passe, deux personnes
 > habilitées). Perdre `FIELD_ENCRYPTION_KEY` rend les CNIB et téléphones illisibles ;
 > perdre `LICENCE_SIGNING_KEY` oblige à ré-émettre toutes les licences. Ne jamais commiter
@@ -85,12 +86,20 @@ docker compose -f docker-compose.yml up -d --build
 ```
 
 ```bash
-docker compose -f docker-compose.yml exec api alembic upgrade head
+docker compose -f docker-compose.yml run --rm migrate
 ```
 
 ```bash
 docker compose -f docker-compose.yml exec api python -m lds_api.cli seed --no-demo
 ```
+
+> **Deux comptes PostgreSQL.** Le service `migrate` utilise le compte propriétaire
+> (`POSTGRES_USER`) : il applique les migrations, puis crée le compte restreint de
+> l'application (`APP_DB_USER`, mot de passe `APP_DB_PASSWORD`) et remet ses droits à jour.
+> L'API n'a que ce compte restreint : elle lit et écrit les données, mais ne peut ni changer
+> la structure, ni lever une protection, ni modifier ou effacer le journal d'audit. L'API
+> refuse de démarrer en production si `APP_DB_PASSWORD` est vide ou si
+> `MIGRATION_DATABASE_URL` lui est donné.
 
 Le seed `--no-demo` crée la saison 2027, les règles, les 17 régions, les 2 poules et les
 20 équipes, sans compte ni joueur fictif. Créer ensuite le premier compte du Secrétariat
@@ -198,6 +207,16 @@ est inscrit au journal d'audit.
 make restore FILE=backups/lds-20270110-023000.dump   # + lds-files-20270110-023000.tar.gz s'il existe
 ```
 
+Puis remettre le compte restreint et ses droits à jour, et contrôler le journal :
+
+```bash
+docker compose -f docker-compose.yml run --rm migrate
+```
+
+```bash
+docker compose -f docker-compose.yml exec api python -m lds_api.cli verify-audit
+```
+
 Tester une restauration au moins une fois avant le coup d'envoi, sur un serveur de test.
 
 ## 5. Mise à jour
@@ -215,7 +234,7 @@ docker compose -f docker-compose.yml up -d --build
 ```
 
 ```bash
-docker compose -f docker-compose.yml exec api alembic upgrade head
+docker compose -f docker-compose.yml run --rm migrate
 ```
 
 Éviter les mises à jour pendant un match : les feuilles en cours restent sur les téléphones
@@ -226,7 +245,17 @@ de match.
 
 - Santé : `GET /api/v1/health` (à surveiller toutes les minutes).
 - Journaux : `docker compose -f docker-compose.yml logs -f api web`.
-- Journal d'audit : table `audit_logs` (en ajout seul, protégée par un déclencheur).
+- Journal d'audit : table `audit_logs`, en ajout seul et à empreintes chaînées. Vérifier son
+  intégrité chaque semaine (aussi visible dans l'écran « Journal d'audit ») :
+
+  ```bash
+  docker compose -f docker-compose.yml exec api python -m lds_api.cli verify-audit
+  ```
+
+  La commande affiche une **ancre** (numéro et empreinte de la dernière entrée). La noter hors
+  du serveur, par exemple dans un courriel au Secrétariat exécutif : une suppression des
+  dernières entrées se verrait à la vérification suivante (l'entrée ancrée aurait disparu ou
+  changé d'empreinte).
 - Disque : vérifier l'espace libre (sauvegardes, journaux Docker).
 
 ## 7. Export des données

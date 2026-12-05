@@ -8,14 +8,17 @@ from sqlalchemy import engine_from_config, pool
 import lds_api.models  # noqa: F401 — enregistre toutes les tables
 from lds_api.core.config import get_settings
 from lds_api.db.base import Base
+from lds_api.db.roles import ensure_app_role
 from lds_api.db.types import EncryptedString
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# Permet de cibler une autre base (tests) via `-x url=...`
-url = context.get_x_argument(as_dictionary=True).get("url") or get_settings().database_url
+# Permet de cibler une autre base (tests) via `-x url=...`. Les migrations passent par le
+# compte propriétaire : le compte de l'application ne peut pas modifier la structure.
+settings = get_settings()
+url = context.get_x_argument(as_dictionary=True).get("url") or settings.owner_database_url
 config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 
 target_metadata = Base.metadata
@@ -56,6 +59,10 @@ def run_migrations_online() -> None:
         )
         with context.begin_transaction():
             context.run_migrations()
+            # Compte restreint de l'application : créé, puis droits remis à jour
+            password = settings.app_db_password.get_secret_value()
+            if password:
+                ensure_app_role(connection, settings.app_db_user, password)
 
 
 if context.is_offline_mode():

@@ -103,10 +103,15 @@ jobs:
         run: |
           uv sync --frozen
           uv run python -m lds_api.cli gen-keys >> "$GITHUB_ENV"
+      - name: Compte restreint (l'API et le seed tournent sans droits sur la structure)
+        run: |
+          echo "MIGRATION_DATABASE_URL=postgresql+psycopg://lds:lds@localhost:5432/lds" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg://lds_app:${APP_DB_PASSWORD}@localhost:5432/lds" >> "$GITHUB_ENV"
       - working-directory: apps/api
         run: |
           uv run alembic upgrade head
           uv run python -m lds_api.cli seed
+          uv run python -m lds_api.cli verify-audit
           nohup uv run uvicorn lds_api.main:app --host 127.0.0.1 --port 8000 > api.log 2>&1 &
       - name: Simulateurs SMS et paiement (codes de vote, paiement des billets)
         working-directory: apps/simulateurs

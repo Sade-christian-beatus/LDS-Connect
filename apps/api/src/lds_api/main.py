@@ -10,6 +10,7 @@ from lds_api.api.v1 import (
     licences,
     live,
     media,
+    news,
     public,
     registry,
     seasons,
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
         media,
         seasons,
         dashboard,
+        news,
     )
     for module in modules:
         v1.include_router(module.router)

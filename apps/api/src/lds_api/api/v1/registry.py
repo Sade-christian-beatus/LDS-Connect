@@ -1,6 +1,7 @@
 """Back-office du registre : équipes, effectifs, joueurs, encadreurs."""
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -52,6 +53,23 @@ def audit_log(
     if before_id:
         q = q.where(AuditLog.id < before_id)
     return list(db.scalars(q))
+
+
+@router.get("/audit/verification", response_model=s.AuditChainReport)
+def audit_verification(
+    db: DbSession,
+    actor: Annotated[Actor, Depends(require(Perm.AUDIT_READ))],
+):
+    """Recalcule les empreintes du journal : intact, ou liste des entrées altérées."""
+    r = audit.verify_chain(db)
+    return s.AuditChainReport(
+        intact=r.intact,
+        entries=r.entries,
+        last_seq=r.last_seq,
+        last_hash=r.last_hash,
+        problems=r.problems,
+        checked_at=datetime.now(UTC),
+    )
 
 
 @router.patch("/teams/{team_id}", response_model=s.PublicTeam)

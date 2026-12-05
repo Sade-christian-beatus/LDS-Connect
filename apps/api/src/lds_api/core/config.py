@@ -4,7 +4,7 @@ from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -30,7 +30,15 @@ class Settings(BaseSettings):
     trusted_proxies: str = "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 
     # Base de données et cache
+    # Compte utilisé par l'application : lire et écrire les données, rien d'autre (ni changer
+    # la structure, ni modifier ou effacer le journal d'audit).
     database_url: str = "postgresql+psycopg://lds:lds@localhost:5432/lds"
+    # Compte propriétaire, réservé aux migrations (Alembic) et à la remise à zéro de
+    # développement. Absent du conteneur de l'API en production.
+    migration_database_url: str | None = None
+    # Compte restreint de l'application, créé et tenu à jour à chaque migration
+    app_db_user: str = "lds_app"
+    app_db_password: SecretStr = SecretStr("")
     # Connexions à la base par processus de l'API (pool_size + max_overflow au plus)
     db_pool_size: int = 10
     db_max_overflow: int = 20
@@ -92,6 +100,23 @@ class Settings(BaseSettings):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
 
+    @model_validator(mode="after")
+    def _app_account(self) -> "Settings":
+        # Compte restreint pas encore configuré (ancien .env) : hors production, l'application
+        # garde le compte propriétaire pour continuer à fonctionner.
+        if (
+            not self.app_db_password.get_secret_value()
+            and self.migration_database_url
+            and self.environment != "production"
+        ):
+            self.database_url = self.migration_database_url
+        return self
+
+    @property
+    def owner_database_url(self) -> str:
+        """Compte propriétaire (migrations, remise à zéro de développement)."""
+        return self.migration_database_url or self.database_url
+
     @property
     def mfa_roles(self) -> set[str]:
         if self.mfa_required_roles is None:
@@ -108,6 +133,12 @@ class Settings(BaseSettings):
         for name in ("field_encryption_key", "blind_index_key", "licence_signing_key"):
             if not getattr(self, name).get_secret_value():
                 problems.append(f"{name.upper()} est vide (make keys)")
+        if not self.app_db_password.get_secret_value():
+            problems.append("APP_DB_PASSWORD est vide : l'API doit utiliser le compte restreint")
+        if self.migration_database_url:
+            problems.append(
+                "MIGRATION_DATABASE_URL ne doit pas être donné à l'API (service migrate seulement)"
+            )
         if "super_admin" not in self.mfa_roles:
             problems.append("MFA_REQUIRED_ROLES doit inclure super_admin (double authentification)")
         if not self.refresh_cookie_secure:

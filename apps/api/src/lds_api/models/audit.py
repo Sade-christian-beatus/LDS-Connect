@@ -1,10 +1,10 @@
-"""Journal d'audit en ajout seul (qui a fait quoi, quand)."""
+"""Journal d'audit en ajout seul (qui a fait quoi, quand), aux empreintes chaînées."""
 
 import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, String, func
+from sqlalchemy import BigInteger, DateTime, FetchedValue, ForeignKey, Identity, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,3 +28,10 @@ class AuditLog(Base):
     changes: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     ip_address: Mapped[str | None] = mapped_column(String(64))
     request_id: Mapped[str | None] = mapped_column(String(64))
+    # Chaînage calculé par la base à l'ajout (déclencheur audit_logs_chain) : numéro d'ordre,
+    # empreinte de la ligne précédente et empreinte SHA-256 de cette ligne
+    seq: Mapped[int] = mapped_column(
+        BigInteger, server_default=FetchedValue(), index=True, unique=True
+    )
+    prev_hash: Mapped[str] = mapped_column(String(64), server_default=FetchedValue())
+    row_hash: Mapped[str] = mapped_column(String(64), server_default=FetchedValue())
