@@ -38,7 +38,7 @@ test("l'administration gère un effectif, une licence et le calendrier", async (
   const form = page.getByRole("dialog", { name: "Nouveau joueur" });
   await form.getByLabel("Prénom(s) *").fill("Test");
   await form.getByLabel("Nom *", { exact: true }).fill(unique);
-  await form.getByLabel("Date de naissance *").fill("2009-03-15");
+  await form.getByLabel(/^Date de naissance/).fill("2009-03-15");
   await form.getByLabel("Poste *").selectOption("FW");
   // Mineur : l'autorisation parentale permet ensuite d'ajouter la photo de licence
   await form.getByLabel("Autorisation parentale le").fill("2026-09-01");
