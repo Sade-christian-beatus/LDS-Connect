@@ -258,6 +258,85 @@ def cmd_import_logos(args: argparse.Namespace) -> None:
     print(f"{done} blason(s) sur {len(report)} fichier(s).")
 
 
+def _passphrase(confirm: bool = False) -> str:
+    """Phrase secrète de la clé privée : variable BACKUP_KEY_PASSPHRASE, sinon saisie au clavier."""
+    import getpass
+    import os
+
+    value = os.environ.get("BACKUP_KEY_PASSPHRASE")
+    if value:
+        return value
+    value = getpass.getpass("Phrase secrète de la clé de sauvegarde : ")
+    if confirm and getpass.getpass("Confirmer la phrase secrète : ") != value:
+        raise SystemExit("Les deux saisies diffèrent.")
+    return value
+
+
+def cmd_backup_keygen(args: argparse.Namespace) -> None:
+    from lds_api.core.backup_crypto import generate_keypair
+
+    out = Path(args.out)
+    if out.exists():
+        raise SystemExit(f"{out} existe déjà : choisir un autre nom (rien n'est écrasé).")
+    try:
+        public, pem = generate_keypair(_passphrase(confirm=True))
+    except ValueError as e:
+        raise SystemExit(str(e)) from e
+    out.write_bytes(pem)
+    out.chmod(0o600)
+    print(f"Clé privée écrite : {out}")
+    print("  → à garder HORS du serveur (coffre, deux clés USB), avec sa phrase secrète à part.")
+    print("    Sans elle, aucune sauvegarde ne pourra être relue.")
+    print("Ligne à ajouter au fichier .env du serveur :")
+    print(f"BACKUP_PUBLIC_KEY={public}")
+
+
+def cmd_backup_encrypt(args: argparse.Namespace) -> None:
+    import sys
+
+    from lds_api.core.backup_crypto import BackupCryptoError, encrypt_stream, load_public_key
+    from lds_api.core.config import get_settings
+
+    text = args.public_key or get_settings().backup_public_key
+    if not text:
+        raise SystemExit("BACKUP_PUBLIC_KEY n'est pas défini : impossible de chiffrer.")
+    try:
+        encrypt_stream(sys.stdin.buffer, sys.stdout.buffer, load_public_key(text))
+    except BackupCryptoError as e:
+        raise SystemExit(str(e)) from e
+    sys.stdout.buffer.flush()
+
+
+def cmd_backup_decrypt(args: argparse.Namespace) -> None:
+    import contextlib
+    import os
+    import sys
+
+    from lds_api.core.backup_crypto import BackupCryptoError, decrypt_stream, load_private_key
+
+    if args.key:
+        pem = Path(args.key).read_bytes()
+    else:
+        pem = os.environ.get("BACKUP_PRIVATE_KEY", "").encode()
+    if not pem:
+        raise SystemExit("Clé privée manquante : --key FICHIER ou variable BACKUP_PRIVATE_KEY.")
+    try:
+        key = load_private_key(pem, _passphrase())
+        with contextlib.ExitStack() as stack:
+            src = (
+                sys.stdin.buffer
+                if args.file == "-"
+                else stack.enter_context(Path(args.file).open("rb"))
+            )
+            n = decrypt_stream(src, None if args.check else sys.stdout.buffer, key)
+    except BackupCryptoError as e:
+        raise SystemExit(f"Échec : {e}") from e
+    if args.check:
+        print(f"Sauvegarde intacte et lisible ({n} octets).", file=sys.stderr)
+    else:
+        sys.stdout.buffer.flush()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lds_api.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -329,6 +408,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("verify-audit", help="Vérifie les empreintes chaînées du journal d'audit")
     p.set_defaults(func=cmd_verify_audit)
+
+    p = sub.add_parser("backup-keygen", help="Crée la paire de clés des sauvegardes chiffrées")
+    p.add_argument("--out", required=True, help="Fichier de la clé privée (à garder hors serveur)")
+    p.set_defaults(func=cmd_backup_keygen)
+
+    p = sub.add_parser("backup-encrypt", help="Chiffre l'entrée standard vers la sortie standard")
+    p.add_argument("--public-key", help="Clé publique (défaut : BACKUP_PUBLIC_KEY)")
+    p.set_defaults(func=cmd_backup_encrypt)
+
+    p = sub.add_parser("backup-decrypt", help="Déchiffre une sauvegarde (clé privée nécessaire)")
+    p.add_argument("--key", help="Fichier de la clé privée (défaut : BACKUP_PRIVATE_KEY)")
+    p.add_argument("--file", default="-", help="Sauvegarde chiffrée (défaut : entrée standard)")
+    p.add_argument("--check", action="store_true", help="Vérifie seulement, sans rien écrire")
+    p.set_defaults(func=cmd_backup_decrypt)
 
     p = sub.add_parser("refresh-stats", help="Recalcule les statistiques des joueurs (saison)")
     p.set_defaults(func=cmd_refresh_stats)

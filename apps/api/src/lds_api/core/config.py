@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     # Compte restreint de l'application, créé et tenu à jour à chaque migration
     app_db_user: str = "lds_app"
     app_db_password: SecretStr = SecretStr("")
+    # Sauvegardes chiffrées : clé PUBLIQUE seulement (la clé privée reste chez la Ligue)
+    backup_public_key: str = ""
     # Connexions à la base par processus de l'API (pool_size + max_overflow au plus)
     db_pool_size: int = 10
     db_max_overflow: int = 20
@@ -138,6 +140,10 @@ class Settings(BaseSettings):
         if self.migration_database_url:
             problems.append(
                 "MIGRATION_DATABASE_URL ne doit pas être donné à l'API (service migrate seulement)"
+            )
+        if not self.backup_public_key:
+            problems.append(
+                "BACKUP_PUBLIC_KEY est vide : les sauvegardes seraient en clair (backup-keygen)"
             )
         if "super_admin" not in self.mfa_roles:
             problems.append("MFA_REQUIRED_ROLES doit inclure super_admin (double authentification)")

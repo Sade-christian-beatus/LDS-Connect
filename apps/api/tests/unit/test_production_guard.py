@@ -17,6 +17,7 @@ GOOD = {
     "public_base_url": "https://lds.example.bf",
     "api_base_url": "https://lds.example.bf",
     "cors_origins": "https://lds.example.bf",
+    "backup_public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 }
 
 
@@ -32,6 +33,7 @@ def test_production_configuration_accepted() -> None:
     ("over", "needle"),
     [
         ({"jwt_secret": "court"}, "JWT_SECRET"),
+        ({"backup_public_key": ""}, "BACKUP_PUBLIC_KEY"),
         ({"field_encryption_key": ""}, "FIELD_ENCRYPTION_KEY"),
         ({"refresh_cookie_secure": False}, "REFRESH_COOKIE_SECURE"),
         ({"payment_provider": "simulator"}, "PAYMENT_PROVIDER"),
