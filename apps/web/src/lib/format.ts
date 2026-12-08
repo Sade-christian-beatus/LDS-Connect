@@ -49,6 +49,14 @@ export const POSITION_LABEL: Record<string, string> = {
   FW: "Attaquant",
 };
 
+/** Titre d'un groupe de joueurs : « Milieux », pas « Milieus ». */
+export const POSITION_PLURAL: Record<string, string> = {
+  GK: "Gardiens",
+  DF: "Défenseurs",
+  MF: "Milieux",
+  FW: "Attaquants",
+};
+
 export const STAFF_LABEL: Record<string, string> = {
   head_coach: "Entraîneur principal",
   assistant_coach: "Entraîneur adjoint",

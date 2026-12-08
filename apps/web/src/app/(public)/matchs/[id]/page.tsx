@@ -6,6 +6,7 @@ import { LineupPitch } from "@/components/LineupPitch";
 import { MatchHero } from "@/components/MatchHero";
 import { Shirt } from "@/components/Shirt";
 import { TeamBadge } from "@/components/TeamBadge";
+import { minuteSpeech } from "@/lib/a11y";
 import { formatDate, formatTime } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
 import type { Match, MatchDetail, PublicEvent, PublicLineupPlayer, PublicTeamSheet } from "@/lib/types";
@@ -99,8 +100,11 @@ function Timeline({ match, events }: { match: Match; events: PublicEvent[] }) {
           const minute = `${e.minute}${e.added_time ? `+${e.added_time}` : ""}'`;
           const who = e.type === "substitution" && e.related ? `${e.related} remplace ${e.player}` : e.player;
           const assist = e.type === "goal" && e.related ? ` (passe : ${e.related})` : "";
+          const team = (home ? match.home : match.away)?.name;
+          // « 45e minute : but, A. Nikiéma (passe : O. Barro), pour Union Sportive des Tannounyan. »
+          const said = `${minuteSpeech(e.minute, e.added_time)} : ${ev.label.toLowerCase()}, ${who}${assist}${team ? `, ${e.type === "own_goal" ? "contre" : "pour"} ${team}` : ""}.`;
           return (
-            <li key={i} className={`flex items-center gap-3 ${home ? "" : "flex-row-reverse text-right"}`}>
+            <li key={i} data-read-aloud={said} className={`flex items-center gap-3 ${home ? "" : "flex-row-reverse text-right"}`}>
               <span className="w-12 shrink-0 text-center text-sm font-black tabular-nums text-lds-red">{minute}</span>
               <span className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-soft px-3 py-2 text-sm">
                 <span aria-hidden>{ev.icon}</span>
@@ -119,6 +123,17 @@ function Timeline({ match, events }: { match: Match; events: PublicEvent[] }) {
   );
 }
 
+/** Une liste de joueurs lue d'une traite : « numéro 1, C. Nikiéma, gardien ; numéro 4, S. Konaté, capitaine ; … » */
+function lineupSpeech(players: PublicLineupPlayer[]): string {
+  return players
+    .map((p) =>
+      [p.shirt_number != null ? `numéro ${p.shirt_number}` : "", p.display_name, p.is_goalkeeper ? "gardien" : "", p.is_captain ? "capitaine" : ""]
+        .filter(Boolean)
+        .join(", "),
+    )
+    .join(" ; ");
+}
+
 function PlayerRow({ p, team }: { p: PublicLineupPlayer; team: NonNullable<Match["home"]> }) {
   return (
     <li className="flex items-center gap-3 py-1.5">
@@ -126,10 +141,16 @@ function PlayerRow({ p, team }: { p: PublicLineupPlayer; team: NonNullable<Match
       <Link href={`/joueurs/${p.person_id}`} className="min-w-0 flex-1 truncate font-semibold hover:underline">
         {p.display_name}
       </Link>
-      {p.is_goalkeeper && <span className="rounded bg-soft px-1.5 py-0.5 text-[11px] font-bold text-muted">GA</span>}
+      {p.is_goalkeeper && (
+        <span className="rounded bg-soft px-1.5 py-0.5 text-[11px] font-bold text-muted" title="Gardien">
+          <span aria-hidden>GA</span>
+          <span className="sr-only">gardien</span>
+        </span>
+      )}
       {p.is_captain && (
         <span className="rounded bg-lds-gold px-1.5 py-0.5 text-[11px] font-black text-pitch" title="Capitaine">
-          C
+          <span aria-hidden>C</span>
+          <span className="sr-only">capitaine</span>
         </span>
       )}
     </li>
@@ -147,7 +168,7 @@ function Lineup({ team, sheet }: { team: NonNullable<Match["home"]>; sheet: Publ
       </header>
       <div className="px-4 py-2">
         <h3 className="text-xs font-bold uppercase tracking-widest text-subtle">Titulaires</h3>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line" data-read-aloud={lineupSpeech(sheet.starters)}>
           {sheet.starters.map((p) => (
             <PlayerRow key={p.person_id} p={p} team={team} />
           ))}
@@ -155,7 +176,7 @@ function Lineup({ team, sheet }: { team: NonNullable<Match["home"]>; sheet: Publ
         {sheet.substitutes.length > 0 && (
           <>
             <h3 className="mt-3 text-xs font-bold uppercase tracking-widest text-subtle">Remplaçants</h3>
-            <ul className="divide-y divide-line opacity-90">
+            <ul className="divide-y divide-line opacity-90" data-read-aloud={lineupSpeech(sheet.substitutes)}>
               {sheet.substitutes.map((p) => (
                 <PlayerRow key={p.person_id} p={p} team={team} />
               ))}
