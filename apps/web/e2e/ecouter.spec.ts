@@ -2,6 +2,7 @@
 // prévus pour les lecteurs d'écran. La voix de l'appareil est remplacée par un enregistreur
 // (le navigateur de test n'a pas de voix).
 import { expect, test, type Page } from "@playwright/test";
+import { spoken as say } from "../src/lib/read-aloud";
 
 test.use({ viewport: { width: 1366, height: 900 }, isMobile: false, hasTouch: false });
 
@@ -73,4 +74,31 @@ test("la lecture s'arrête quand on change de page", async ({ page }) => {
   await nav.getByRole("link", { name: /^Classements/ }).click();
   await expect(page).toHaveURL(/\/classements$/);
   await expect(page.getByRole("toolbar", { name: "Lecture à voix haute" })).toBeHidden();
+});
+
+test("écritures compactes dites en toutes lettres", () => {
+  expect(say("Coup d'envoi 15:00")).toBe("Coup d'envoi 15 heures");
+  expect(say("Samedi 30 janvier, 17:30")).toBe("Samedi 30 janvier, 17 heures 30");
+  expect(say("45' But : A. Nikiéma")).toBe("45e minute But : A. Nikiéma");
+  expect(say("90+3' Carton jaune")).toBe("90e minute plus 3 Carton jaune");
+  expect(say("RSN – Vinnim")).toBe("RSN contre Vinnim");
+  expect(say("Score 2–1")).toBe("Score 2 à 1");
+  expect(say("Différence de buts +4, puis -3")).toBe("Différence de buts plus 4, puis moins 3");
+  expect(say("7 pts, 270 min, dès 500 FCFA, 3 match(s)")).toBe("7 points, 270 minutes, dès 500 francs CFA, 3 matchs");
+  // Ce qui n'est ni une heure ni un score reste tel quel
+  expect(say("Saison 2026-2027, Classement Poule A — Ouagadougou, GA'I Liptako")).toBe("Saison 2026-2027, Classement Poule A — Ouagadougou, GA'I Liptako");
+});
+
+test("un match se lit en une phrase : équipes, score ou horaire", async ({ page }) => {
+  await page.goto("/calendrier");
+  // Contenu chargé d'abord : au moins une carte de match
+  await expect(page.getByText("Chargement du calendrier…")).toHaveCount(0);
+  await expect(page.locator("[data-read-aloud]").first()).toBeAttached();
+  await page.getByRole("button", { name: "Écouter la page" }).click();
+  await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(3);
+  const text = (await spoken(page)).join("\n");
+  // « Royal Sport du Nakambé contre Vinnim du Kadiogo, à 15 heures, journée 4. »
+  // ou « Vinnim du Kadiogo 4, GulmuSport 3, match terminé. »
+  expect(text).toMatch(/^.+ (contre .+, à \d+ heures?( \d+)?, journée \d+|\d+, .+ \d+, match terminé)\.$/m);
+  expect(text).not.toMatch(/\d:\d\d/);
 });
