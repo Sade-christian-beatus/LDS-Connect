@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { scoreSpeech } from "@/lib/a11y";
+import { matchSpeech, scoreSpeech } from "@/lib/a11y";
 import { formatTime, PHASE_LABEL } from "@/lib/format";
 import type { Match } from "@/lib/types";
 import { TeamBadge } from "./TeamBadge";
@@ -35,6 +35,7 @@ export function MatchCard({ match }: { match: Match }) {
   const awayWins = done ? as > hs || (hs === as && (match.away_penalties ?? 0) > (match.home_penalties ?? 0)) : null;
   return (
     <div
+      data-read-aloud={matchSpeech(match)}
       className={`relative flex min-w-0 items-center gap-2 overflow-hidden rounded-xl border bg-surface px-3 py-3 shadow-sm sm:gap-3 sm:px-4 ${
         live ? "border-lds-red/60 ring-1 ring-lds-red/30" : "border-line"
       }`}

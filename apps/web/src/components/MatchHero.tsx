@@ -1,7 +1,7 @@
 // Bandeau d'un match (accueil, billetterie, billets) : équipes en grand, date, stade.
 import { BurkinaFlag } from "./Flag";
 import { PitchLines } from "./Illustrations";
-import { scoreSpeech } from "@/lib/a11y";
+import { matchSpeech, scoreSpeech } from "@/lib/a11y";
 import { formatDate, formatTime, PHASE_LABEL } from "@/lib/format";
 import type { Match } from "@/lib/types";
 import { TeamBadge } from "./TeamBadge";
@@ -31,7 +31,8 @@ export function MatchHero({ match, children, compact = false }: { match: Match; 
           <span aria-hidden className="hidden text-green-200 sm:inline">›</span>
           <span className="text-yellow-300">{stage}</span>
         </p>
-        <div className="mt-3 flex items-center gap-3">
+        {/* Lecture à voix haute : les deux équipes et le score (ou la date) en une phrase */}
+        <div className="mt-3 flex items-center gap-3" data-read-aloud={matchSpeech(match, { date: true })}>
           <Team team={match.home} />
           <div className="w-28 shrink-0 text-center">
             {(live || done) && <p className="sr-only">{scoreSpeech(match)}</p>}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "@/components/Countdown";
 import { LiveScores } from "@/components/LiveScores";
+import { matchSpeech } from "@/lib/a11y";
 import { MatchCard } from "@/components/MatchCard";
 import { MatchHero } from "@/components/MatchHero";
 import { ScorersTable } from "@/components/ScorersTable";
@@ -260,7 +261,7 @@ async function HomeContent() {
           </SectionTitle>
           <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
             {upcoming.slice(1, 9).map((m) => (
-              <li key={m.id} className="w-64 shrink-0 snap-start">
+              <li key={m.id} className="w-64 shrink-0 snap-start" data-read-aloud={`${matchSpeech(m, { date: true })}${m.venue ? ` ${m.venue.name}.` : ""}`}>
                 <div className="h-full overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
                   <div className="flex h-1.5">
                     <span className="flex-1" style={{ backgroundColor: m.home?.primary_color }} />
