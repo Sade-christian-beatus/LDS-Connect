@@ -68,7 +68,12 @@ function TrophyCard({ t, compact }: { t: Trophy; compact: boolean }) {
             <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-subtle">{t.status === "awarded" ? "Lauréat" : "En tête"}</p>
             <ul className="space-y-2.5">
               {t.leaders.slice(0, shown).map((l) => (
-                <li key={`${l.display_name}-${l.team?.id}`} className="flex items-center gap-2.5">
+                <li
+                  key={`${l.display_name}-${l.team?.id}`}
+                  className="flex items-center gap-2.5"
+                  // Le détail du vainqueur contient déjà ses points : pas de « 7 points, 7 points »
+                  data-read-aloud={[l.display_name, l.detail || l.team?.name, t.code === "winner" ? "" : `${l.value} ${a.unit(l.value)}`].filter(Boolean).join(", ")}
+                >
                   {l.team && <TeamBadge team={l.team} size="md" />}
                   <span className="min-w-0 flex-1 leading-tight">
                     <Name c={l} />

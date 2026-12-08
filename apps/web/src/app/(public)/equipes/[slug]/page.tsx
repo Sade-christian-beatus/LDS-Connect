@@ -8,8 +8,8 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { readable, Shirt } from "@/components/Shirt";
 import { TeamBadge } from "@/components/TeamBadge";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { formSpeech } from "@/lib/a11y";
-import { ageLabel, formatDate, formatTime, initials, POSITION_LABEL, STAFF_LABEL } from "@/lib/format";
+import { formSpeech, matchSpeech } from "@/lib/a11y";
+import { ageLabel, formatDate, formatTime, initials, POSITION_LABEL, POSITION_PLURAL, STAFF_LABEL } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
 import type { Match, PoolStandings, PublicTeamDetail, SeasonStats } from "@/lib/types";
 
@@ -90,7 +90,14 @@ async function Team({ params }: { params: PageProps<"/equipes/[slug]">["params"]
               </div>
             </div>
           </div>
-          <dl className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5 lg:w-[30rem]">
+          <dl
+            className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5 lg:w-[30rem]"
+            data-read-aloud={
+              row
+                ? `${row.rank === 1 ? "1re" : `${row.rank}e`} de la poule ${team.pool_code}, ${row.points} point${row.points > 1 ? "s" : ""}, ${row.played} match${row.played > 1 ? "s" : ""} joué${row.played > 1 ? "s" : ""} : ${row.won} victoire${row.won > 1 ? "s" : ""}, ${row.drawn} nul${row.drawn > 1 ? "s" : ""}, ${row.lost} défaite${row.lost > 1 ? "s" : ""} ; ${row.goals_for} but${row.goals_for > 1 ? "s" : ""} marqué${row.goals_for > 1 ? "s" : ""}, ${row.goals_against} encaissé${row.goals_against > 1 ? "s" : ""}.`
+                : `Poule ${team.pool_code}, aucun match joué.`
+            }
+          >
             {[
               [row ? `${row.rank}e` : "–", `Poule ${team.pool_code}`],
               [String(row?.points ?? 0), "points"],
@@ -119,7 +126,7 @@ async function Team({ params }: { params: PageProps<"/equipes/[slug]">["params"]
             {next.status === "live" ? "En direct" : "Prochain match"}
           </SectionTitle>
           <div className="flex flex-col items-stretch gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
-            <div className="flex flex-1 items-center justify-center gap-4 sm:justify-start">
+            <div className="flex flex-1 items-center justify-center gap-4 sm:justify-start" data-read-aloud={`${matchSpeech(next, { date: true })}${next.venue ? ` ${next.venue.name}.` : ""}`}>
               {next.home && <TeamBadge team={next.home} size="lg" />}
               <div className="text-center">
                 <p className="text-lg font-black leading-tight">
@@ -165,7 +172,7 @@ async function Team({ params }: { params: PageProps<"/equipes/[slug]">["params"]
           {scorers.length ? (
             <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
               {scorers.map((s, i) => (
-                <li key={s.person_id} className="flex items-center gap-3 px-4 py-3">
+                <li key={s.person_id} className="flex items-center gap-3 px-4 py-3" data-read-aloud={`${s.display_name}, ${s.value} but${s.value > 1 ? "s" : ""}`}>
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${
                       i === 0 ? "bg-lds-gold text-pitch" : "bg-soft text-muted"
@@ -195,7 +202,7 @@ async function Team({ params }: { params: PageProps<"/equipes/[slug]">["params"]
           return (
             <div key={pos}>
               <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-lds-red">
-                {POSITION_LABEL[pos]}s <span className="rounded-full bg-soft px-2 py-0.5 text-muted">{players.length}</span>
+                {POSITION_PLURAL[pos]} <span className="rounded-full bg-soft px-2 py-0.5 text-muted">{players.length}</span>
               </h3>
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {players.map((p) => (
