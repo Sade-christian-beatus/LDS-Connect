@@ -10,7 +10,7 @@ export default function ConfidentialitePage() {
         <h2>1. Qui traite vos données ?</h2>
         <p>
           Le responsable de traitement est la Ligue de la Souveraineté, [représentée par son Secrétariat exécutif],
-          [adresse]. LUPORA Group intervient comme prestataire technique et [l&apos;hébergeur] comme hébergeur. Les
+          [adresse]. MERVAL, agence digitale, intervient comme prestataire technique et [l&apos;hébergeur] comme hébergeur. Les
           traitements sont conduits conformément à la loi n° 001-2021/AN du 30 mars 2021 portant protection des
           personnes à l&apos;égard du traitement des données à caractère personnel et déclarés auprès de la Commission de
           l&apos;informatique et des libertés (CIL) [référence de la déclaration].

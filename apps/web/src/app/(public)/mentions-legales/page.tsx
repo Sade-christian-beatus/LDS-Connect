@@ -20,7 +20,7 @@ export default function MentionsLegalesPage() {
       </section>
       <section>
         <h2>2. Conception et hébergement</h2>
-        <p>Conception et développement : LUPORA Group, Ouagadougou, Burkina Faso, pour le compte de la Ligue.</p>
+        <p>Conception et développement : MERVAL, agence digitale, Ouagadougou, Burkina Faso, pour le compte de la Ligue.</p>
         <p>Hébergement : [nom de l&apos;hébergeur, adresse, pays d&apos;hébergement des données].</p>
       </section>
       <section>

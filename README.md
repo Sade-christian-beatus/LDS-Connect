@@ -4,7 +4,7 @@ Plateforme numérique de la **Ligue de la Souveraineté** (football, Burkina Fas
 des équipes et des joueurs, licences numériques à QR code, calendrier, feuille de match
 numérique utilisable hors connexion, classements et site public installable (PWA).
 
-Proposée par LUPORA Group. Le code est portable et auto-hébergeable : l'hébergement est choisi
+Proposée par MERVAL, agence digitale. Le code est portable et auto-hébergeable : l'hébergement est choisi
 et payé par la Ligue, sans dépendance à un service payant imposé.
 
 ## Installation locale en 5 commandes
