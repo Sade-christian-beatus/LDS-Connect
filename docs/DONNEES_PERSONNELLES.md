@@ -9,8 +9,9 @@ remplace pas un avis juridique.
 
 - **Responsable de traitement** (à confirmer) : Secrétariat exécutif de la Ligue de la
   Souveraineté.
-- **Sous-traitant technique** : LUPORA Group (développement), puis l'hébergeur choisi par la
-  Ligue.
+- **Sous-traitant technique** : MERVAL, agence digitale (prestataire), qui confie la mise en
+  service, l'hébergement et la maintenance à son équipe technique LUPORA Group (sous-traitant
+  ultérieur), puis l'hébergeur choisi par la Ligue.
 - **Finalités** : gestion des effectifs et des licences ; organisation des matchs (feuilles de
   match, discipline, classements) ; information du public ; à venir : votes du public,
   billetterie, suivi des talents.
